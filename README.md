@@ -1,132 +1,102 @@
 # PET — Provable Evidence Tracing
 
-PET is an ATAK/CivTAK plugin and blockchain backend for recording forestry supply-chain events as tamper-evident evidence. Field users package data on an Android device running ATAK, and PET fingerprints each package with a SHA-256 hash. The goal is to anchor those hashes on a blockchain, so anyone can later check that a record hasn't been altered and trace its chain of custody (for example, logger → trucker → processor).
+PET is an ATAK-CIV plugin with a blockchain backend for recording supply-chain events as tamper-evident evidence. A field user records each stage of a batch on an Android device running ATAK. PET packages the stage's photo and details, fingerprints the package with SHA-256, and sends the fingerprint to the PET gateway, which writes it to a smart contract. Anyone can later check that a package has not changed since it was recorded.
 
-PET is developed by the [Dynamic Sustainability Lab (DSL)](#authors) at Syracuse University as part of the USDA AMP Blockchain project.
+PET is developed by the Dynamic Sustainability Lab (DSL) at Syracuse University as part of the USDA AMP Blockchain project. Its current pilot follows batches of tree seed through a nursery's stages: Collecting, Cleaning, Stored and Planting.
 
-> **Status: research prototype.** The plugin and the blockchain backend both run, but **they are not yet connected**, so hashes created by the plugin are not written on-chain automatically. The backend targets the Ethereum **Sepolia testnet** only. See [Known limitations](#known-limitations).
-
----
-
-## Background
-
-Provable Evidence Tracing, in its current form, provides a tamper-proof ledger of supply chain events throughout the forestry industry. Building on the GIS and time stamp from ATAK, these supply chain events are stored on the blockchain, so auditors can prove that no data has been tampered with. It can track a timber batch from the logger, through the transfer of custody to the trucker, and through another transfer of custody to the processor. This is a work in progress, and as progress resumes, Provable Evidence Tracing will be shifting its focus to tracking a seed throughout its time in a nursery.
-
-On the `main` branch, the plugin and the blockchain backend are not yet connected. See [Known limitations](#known-limitations).
+> **Status: research prototype (branch `PET-Update-(2)`, November 2026).** The plugin and the backend are connected: each saved stage's fingerprint goes over HTTPS to the gateway and is recorded on-chain. The backend uses a local Hardhat chain by default, and the Ethereum Sepolia testnet as an option. All labels and records are simulated test data. See [Known limitations](#known-limitations).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    subgraph Device["Android device (ATAK-CIV)"]
-        A["PET plugin"] -->|"create data package with metadata"| B[("Data package .zip")]
-        B -->|"SHA-256 hash"| C["Hash saved on device"]
-        B -->|"send"| D["ATAK Send dialog / TAK Server"]
+    subgraph Device["Android device (ATAK-CIV 5.8)"]
+        A["PET plugin"] -->|"photo and stage details"| B[("Evidence package .zip")]
+        B -->|"SHA-256"| C["Fingerprint, kept with the record"]
     end
-    subgraph Backend["Blockchain backend"]
-        E["Flask gateway"] -->|"signs transaction"| F["TimberDemo contract (Sepolia testnet)"]
+    subgraph Host["Host (Linux containers)"]
+        T["TAK Server 5.8"]
+        subgraph Ledger["Ledger"]
+            G["PET gateway (Flask, HTTPS)"] -->|"signs a transaction"| K["PET_Contract (Hardhat or Sepolia)"]
+            D["Read-only dashboard"] --> G
+        end
     end
-    C -.->|"planned: POST /create-record"| E
+    B -->|"ATAK's own Send"| T
+    C -->|"POST /create-record with the phone's key"| G
 ```
 
 | Step | Component | Status |
 |---|---|---|
-| Enter package metadata (name, description, author, lat/lon pre-filled from map center) | Plugin | Working |
-| Build an ATAK data package containing that metadata | Plugin | Working |
-| Compute a SHA-256 hash of a selected data package and store it on the device | Plugin | Working |
-| Send the package through ATAK's standard Send dialog | Plugin | Working |
-| Record a hash on-chain and return a record ID | Gateway + contract | Working (called directly, not from the plugin) |
-| Add role-based verifications (`logger`, `trucker`, `processor`) and read chain-of-custody history | Gateway + contract | Working (called directly) |
-| Plugin sends its hash to the gateway automatically | Plugin → Gateway | **Planned** |
+| Read the batch's QR label from a photo, or type its ID | Plugin | Working |
+| Record a stage as an evidence package with its metadata | Plugin | Working |
+| Fingerprint the package with SHA-256 and send it to the gateway | Plugin → Gateway | Working |
+| Record the fingerprint on-chain and return a record ID | Gateway + contract | Working |
+| Send the package itself to TAK Server | ATAK | Working (ATAK's own Send) |
+| List the records on a read-only dashboard | Gateway | Working |
+| Role-based verifications and chain-of-custody history | Gateway + contract | Working when called directly with a role the contract accepts; not from the plugin |
 
 ## Repository layout
 
 ```
 PET/
-├── lingualinkledger/   ATAK-CIV plugin (Android / Java / Gradle)
-│   └── README.md       Build and install instructions
-├── witec-demo/         Smart contract, Flask gateway, and deployment scripts
-│   └── README.md       Deploy and run instructions
-├── SECURITY.md         Security model and known issues
+├── lingualinkledger/   The ATAK-CIV plugin (Android, Java, Gradle): source, unit tests,
+│                       build files and PC tools; README.md inside
+├── witec-demo-main/    The smart contract, as a Hardhat project (contracts/, scripts/,
+│                       test/), and the gateway (gateway/: the Flask server, its Sepolia
+│                       support and the read-only dashboard with its vendored libraries)
+├── deploy/             The servers in Linux containers, and the scripts around them:
+│   ├── tak/            TAK Server and its PostgreSQL database
+│   ├── ledger/         the chain, the gateway and the dashboard; the Sepolia
+│   │                   deployment record; a test against a mock Sepolia
+│   ├── scripts/        up, check, down and reset for TAK; ledger.sh for the ledger
+│   ├── hosts/          one settings file per host, and the secrets' names
+│   ├── ca/             the scripts for a demo certificate authority, and for the
+│   │                   certificates, connection packages and key sets it issues;
+│   │                   the certificates, keys and key sets they make stay
+│   │                   outside the repository
+│   ├── maps/           ATAK map sources (USGS, NYS orthoimagery) and an
+│   │                   offline map builder
+│   ├── mackit/         the Mac kit's scripts, tests and guide
+│   └── winkit/         the Windows kit's scripts, tests and guide
+├── docs/test-qr/       Simulated QR test labels and their manifests: a v1.1 set, a team
+│                       set, four per-tester sets, and the generator that makes them
+├── .gitattributes, .gitignore, .dockerignore
+├── README.md           This file
+├── LICENSE             The license status
 ├── CONTRIBUTING.md     How to contribute
-└── README.md           This file
+└── SECURITY.md         Security model and known issues
 ```
 
 ## Getting started
 
-Each component builds and runs independently. Start with the one you need.
+**Plugin** (`lingualinkledger/`): requires the ATAK-CIV 5.8 SDK (from tak.gov), JDK 21, and an Android device or emulator with ATAK-CIV 5.8. The build loads the SDK's `atak-gradle-takdev.jar` from two folders up, so `lingualinkledger` must sit exactly two levels below the SDK's root. Point `JAVA_HOME` at a JDK 21, then run `gradlew assembleCivDebug testCivDebugUnitTest`. The plugin's README describes its gateway settings and the ports it uses.
 
-**Plugin** ([`lingualinkledger/README.md`](lingualinkledger/README.md)): requires the [ATAK-CIV SDK](https://github.com/TAK-Product-Center/atak-civ/releases), Android Studio, JDK 17, and an Android device with ATAK-CIV installed. Targets ATAK 5.4.0.
-
-> **Where to put the repo:** clone PET as the `plugins` folder inside the extracted SDK (`git clone https://github.com/SyracuseUniversity/PET.git atak-civ-sdk/plugins`). The plugin build looks for `atak-gradle-takdev.jar` two folders above `lingualinkledger/`, and this puts the plugin at `atak-civ-sdk/plugins/lingualinkledger`, the same path as the original setup. Details are in the plugin README.
-
-**Blockchain backend** ([`witec-demo/README.md`](witec-demo/README.md)): requires Node.js and npm (Hardhat), Python 3 (Flask, web3.py), a Sepolia RPC endpoint (the gateway's gas-price lookup expects an Infura URL), and a funded Sepolia wallet. The reference deployment runs on an Ubuntu 22.04 Azure VM behind nginx.
+**Servers** (`deploy/`, `witec-demo-main/`): run in Linux containers under Docker Engine (on Windows inside WSL 2, on a Mac inside Colima). Each host has a settings file in `deploy/hosts/`, and its secrets stay outside the repository (`deploy/hosts/secrets.env.example` lists their names; the scripts in `deploy/ca/` make them). `deploy/scripts/ledger.sh <host> build|up|check|down` runs the chain, the gateway and the dashboard. `deploy/scripts/up.sh <host>` builds and starts TAK Server 5.8-RELEASE-92 from tak.gov's signed core and database packages, which you download yourself. Both builds also read pinned downloads from folders named in the host's settings file (`deploy/hosts/`), which are not in this repository. The Mac and Windows kits' scripts are here; the downloads a kit is assembled from are not.
 
 ## Tech stack
 
 | Component | Technologies |
 |---|---|
-| Plugin | Java, Android (min SDK 21, target SDK 33), ATAK-CIV plugin API, Gradle 8.9 |
-| Smart contract | Solidity 0.8.28, Hardhat 2.x, Ethereum Sepolia |
-| Gateway | Python, Flask, web3.py, nginx, systemd |
+| Plugin | Java, Android (min SDK 21, target SDK 34), ATAK-CIV 5.8 plugin API, Gradle 8.14.3, ZXing 3.5.4 |
+| Smart contract | Solidity 0.8.28, Hardhat 2.29.1 (Node.js 24 in the chain image); a local Hardhat chain, or Ethereum Sepolia |
+| Gateway and dashboard | Python 3.14, Flask, gunicorn, web3.py; HTTPS with a demo certificate authority |
+| Servers | Docker Engine; TAK Server 5.8 with PostgreSQL 18 and PostGIS 3.6 |
 
 ## Component names
 
-This repository combines two earlier repositories. Each one keeps its original name as its folder, and the code still uses those names:
+This repository combines two earlier repositories. Each keeps its original name as its folder, and the code still uses those names:
 
 | Folder | Component | Where the name appears in the code |
 |---|---|---|
-| `lingualinkledger/` | PET plugin (app name **Lingua Link Ledger**) | Java package `com.atakmap.android.lingualinkledger`, app name, on-device folder `atak/tools/lingualinkledger/` |
-| `witec-demo/` | PET blockchain backend | VM and service names, domain `witec.io`. The contract is named `TimberDemo` |
+| `lingualinkledger/` | PET plugin (app name **Lingua Link Ledger**) | Java package `com.atakmap.android.lingualinkledger`, on-device folder `atak/tools/lingualinkledger/` |
+| `witec-demo-main/` | PET blockchain backend | the npm package's name; the contract, once `TimberDemo`, is now `PET_Contract` |
 
 ## Known limitations
 
-PET is a testnet prototype. The most important limitations:
+PET is a prototype for demonstrations with simulated data. The most important limitations:
 
-- **No authentication on the gateway.** Anyone who can reach it can create, verify, or deactivate records, and every call spends the gateway wallet's funds.
-- **A single wallet signs every transaction.** On-chain, the creator and verifier addresses are the gateway's, not the individual field user's.
-- **No access control in the contract.** Any caller can deactivate records or add new roles.
-- **The plugin is not yet connected to the blockchain** (see [Status](#how-it-works)).
-
-See [`SECURITY.md`](SECURITY.md) for details and reporting instructions.
-
-## Contributing
-
-Contributions are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. It explains how to propose changes, how to test them by hand, and the project's current license status.
-
-## Authors
-
-<!-- Keep one or both of the sections below. -->
-
-### Organization
-
-Developed by the **Dynamic Sustainability Lab (DSL), Syracuse University**.
-
-### Contributors
-
-<!-- TODO: Add missing contact emails or GitHub accounts. -->
-| Name | Role | Contact |
-|---|---|---|
-| Dominick Miceli | Product Lead & Partner Liaison | dcmiceli@syr.edu |
-| Darrel Ramasray | Blockchain Developer (App Architecture, Backend) | ddramasr@syr.edu |
-| William Cook | UI/UX Developer | kcook22@syr.edu |
-| Melanie Thomas | Technical Documentation and GitHub | mthoma72@syr.edu |
-| Lee McKnight | Faculty Supervisor | lmcknigh@syr.edu |
-
-**Former contributors**
-
-| Name | Role | Contact |
-|---|---|---|
-| Rohan Yadav | Backend Developer | https://github.com/rohany395 |
-| Arsen Khanin | Blockchain Developer | https://github.com/eternal-dissident |
-
-## License
-
-<!-- TODO: License pending confirmation with DSL / Syracuse University. -->
-_License to be determined._ Until a license is added, all rights are reserved by the authors. See [`LICENSE`](LICENSE).
-
-## Acknowledgments
-
-- The plugin is built on the ATAK-CIV plugin template from the [TAK Product Center](https://github.com/TAK-Product-Center/atak-civ).
-- This work by the Dynamic Sustainability Lab at Syracuse University is supported by the U.S. Department of Agriculture (USDA) through the Advancing Markets for Forestry (AMP) program. The findings, conclusions, and opinions expressed are those of the authors and do not necessarily reflect the views of the USDA.
-  <!-- TODO: Replace with the standard acknowledgment sentence Dr. McKnight is drafting. -->
+- **Demonstration security only.** The gateway uses HTTPS with a demo certificate authority, and every write needs the phone's own key; reads, including the dashboard, need none.
+- **A single wallet signs every transaction.** On-chain, the creator and verifier addresses are the gateway's, not the field user's.
+- **No access control in the contract.** Any caller can deactivate a record or add a role.
+- **The local chain lives in memory.** Restarting the Hardhat chain empties it; the plugin then marks its records as needing to be sent again.
+- **Not included:** TAK Server, the ATAK-CIV SDK and ATAK itself, which come from tak.gov under their own terms, and the files the kits are assembled from.
