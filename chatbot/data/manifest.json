@@ -1,17 +1,30 @@
 {
- "commit": "59fd41d9b59b44440f1c4896e62811017358d576",
+ "commit": "a3bbb0a5fd81bbdadd844c7bf1d64e091d185bc7",
  "extractor_version": 1,
  "file_count": 51,
  "files": [
   {
-   "bytes": 2697,
+   "bytes": 2967,
    "component": ".github",
    "imports": [],
    "language": "yaml",
-   "lines": 78,
+   "lines": 83,
    "path": ".github/workflows/update-code-index.yml",
-   "sha256": "1dcefecf8f4d0430715f1849509e86b931362be2aba97c1b73caf8f904df199c",
-   "summary": "GitHub Actions workflow that rebuilds the code manifest, adds LLM summaries, commits updates, and syncs file cards to Chroma on pushes to main or manual runs. Open it to change indexing triggers, permissions, or the automated indexing and embedding steps.",
+   "sha256": "7c8723464c5b9f88f94b28d03fa774b7ce3d10d6770f2a480149681e63352ea3",
+   "summary": "Automates the code index on pushes to main and manual runs: builds the manifest, generates file summaries and embeddings, then commits the updated index. Open this workflow when investigating index refreshes, retries, or GitHub Actions failures.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
+   "symbols": []
+  },
+  {
+   "bytes": 10,
+   "component": "root",
+   "imports": [],
+   "language": "other",
+   "lines": 2,
+   "path": ".gitignore",
+   "sha256": "cf237c7aff44efbe6e502e645c3e06da03a69d7bdeb43392108ef3348143417e",
+   "summary": "Lists .DS_Store as a Git ignore pattern, preventing macOS Finder metadata files from being tracked. Open this file to review or change root-level ignore rules.",
    "summary_model": "gpt-6-luna",
    "summary_source": "llm",
    "symbols": []
@@ -198,7 +211,7 @@
    "symbols": []
   },
   {
-   "bytes": 10290,
+   "bytes": 9899,
    "component": "indexer",
    "imports": [
     "argparse",
@@ -208,14 +221,13 @@
     "sys",
     "time",
     "urllib.error",
-    "urllib.request",
-    "chromadb"
+    "urllib.request"
    ],
    "language": "python",
-   "lines": 225,
+   "lines": 227,
    "path": "indexer/embed_sync.py",
-   "sha256": "ec4f4d1d6186e40b857fe7a639c83521c50fc53aeff23334b55300bca5aae5fd",
-   "summary": "Synchronizes manifest file cards with a Chroma collection by embedding new or changed entries, removing stale ones, and optionally querying for similar files. Open this script to configure or troubleshoot the embedding sync, preview changes, or search the indexed codebase.",
+   "sha256": "e041c3972efa8f37c73bc61adde448ead07c3a296d3054b2d2a7062cf7f4df0a",
+   "summary": "Synchronizes manifest entries into a JSONL store of OpenAI-embedded file cards, updating changed cards and removing stale ones. Open this to understand or run embedding sync, preview changes, troubleshoot API failures, or search indexed files.",
    "summary_model": "gpt-6-luna",
    "summary_source": "llm",
    "symbols": [
@@ -225,23 +237,12 @@
     "card_metadata",
     "error_info",
     "embed_texts",
-    "ChromaStore",
-    "open_store",
+    "load_store",
+    "save_store",
+    "make_record",
+    "search",
     "main"
    ]
-  },
-  {
-   "bytes": 9,
-   "component": "indexer",
-   "imports": [],
-   "language": "text",
-   "lines": 2,
-   "path": "indexer/requirements.txt",
-   "sha256": "814c244ee9d7234ba86648bd1448992d6f4c2fa149109dbb329806ddb2039c3e",
-   "summary": "Lists ChromaDB as a dependency for the indexer. Open this file when setting up or updating the indexer\u2019s Python environment.",
-   "summary_model": "gpt-6-luna",
-   "summary_source": "llm",
-   "symbols": []
   },
   {
    "bytes": 9316,
