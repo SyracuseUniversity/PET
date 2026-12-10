@@ -1,0 +1,77 @@
+name: Update code index
+
+# On every push to main: rebuild the file list, summarize new/changed files,
+# commit the manifest, then embed the summaries into Chroma. No weekly run;
+# anything that failed is retried on the next push or a manual run.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "chatbot/data/**"     # the index's own commits must not retrigger it
+  workflow_dispatch:           # manual run from the Actions tab
+
+permissions:
+  contents: write              # needed to commit the manifest back
+
+concurrency:
+  group: update-code-index
+  cancel-in-progress: false    # queue runs so no change is skipped
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0     # full history, so the code commit can be found
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build manifest
+        shell: bash
+        run: |
+          mkdir -p chatbot/data
+          {
+            echo "### Code index"
+            python indexer/build_manifest.py --repo . --config indexer/config.json \
+              --out chatbot/data/manifest.json
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Add LLM summaries
+        shell: bash
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python indexer/summarize_manifest.py --repo . --config indexer/config.json \
+            --manifest chatbot/data/manifest.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit manifest
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chatbot/data/manifest.json
+          if git diff --cached --quiet; then
+            echo "Manifest unchanged." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -m "chore: update code index [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "Committed updated manifest." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Embed file cards into Chroma
+        shell: bash
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CHROMA_API_KEY: ${{ secrets.CHROMA_API_KEY }}
+          CHROMA_TENANT: ${{ secrets.CHROMA_TENANT }}
+          CHROMA_DATABASE: ${{ secrets.CHROMA_DATABASE }}
+        run: |
+          pip install -r indexer/requirements.txt
+          python indexer/embed_sync.py --manifest chatbot/data/manifest.json \
+            --config indexer/config.json | tee -a "$GITHUB_STEP_SUMMARY"

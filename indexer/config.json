@@ -1,0 +1,87 @@
+{
+  "exclude": [
+    "*.png",
+    "*.jpg",
+    "*.jpeg",
+    "*.gif",
+    "*.ico",
+    "*.woff",
+    "*.woff2",
+    "*.ttf",
+    "*.jar",
+    "*.zip",
+    "*.pdf",
+    "*.pem",
+    "*.key",
+    "*.p12",
+    "*.jks",
+    "*.env",
+    "package-lock.json",
+    "*.min.js",
+    "*.min.css",
+    "*/vendor/*",
+    "*/gradle/wrapper/*",
+    "gradlew",
+    "gradlew.bat",
+    "*/gradlew",
+    "*/gradlew.bat",
+    "*/node_modules/*",
+    "*/build/*",
+    "chatbot/data/*"
+  ],
+  "components": [
+    [
+      "lingualinkledger/",
+      "plugin"
+    ],
+    [
+      "witec-demo/contracts/",
+      "contract"
+    ],
+    [
+      "witec-demo/gateway/",
+      "gateway"
+    ],
+    [
+      "witec-demo/",
+      "gateway"
+    ],
+    [
+      "witec-demo-main/contracts/",
+      "contract"
+    ],
+    [
+      "witec-demo-main/gateway/",
+      "gateway"
+    ],
+    [
+      "witec-demo-main/",
+      "gateway"
+    ],
+    [
+      "deploy/",
+      "deploy"
+    ],
+    [
+      "docs/",
+      "docs"
+    ]
+  ],
+  "max_file_bytes": 400000,
+  "repo_url": null,
+  "llm_max_chars": 12000,
+  "index_paths": [
+    "chatbot/data"
+  ],
+  "llm_model": "gpt-6-luna",
+  "llm_reasoning_effort": null,
+  "chunk_target_chars": 2500,
+  "chunk_max_chars": 6000,
+  "chunk_min_chars": 300,
+  "chunk_head_only": {
+    "json": 3000
+  },
+  "embedding_model": "text-embedding-3-large",
+  "embedding_dimensions": 1024,
+  "chroma_collection": "file_cards"
+}
