@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Embed one "file card" per manifest file with OpenAI and keep a Chroma collection in sync.
+"""Embed one "file card" per manifest file with OpenAI and keep chatbot/data/cards.jsonl in sync.
 
 A file card is the path, component, language, summary, defined symbols and imports.
 Only cards that are new or changed (by hash) are embedded; cards for files that no
-longer exist are deleted, so the collection always matches the manifest.
+longer exist are removed, so the store always matches the manifest.
 
-Environment: OPENAI_API_KEY, CHROMA_API_KEY, CHROMA_TENANT, CHROMA_DATABASE
-(or --local-path DIR to use a local Chroma folder while developing).
-Missing keys print a warning and exit 0, so forks without secrets do not fail.
+The store is a plain file in the repo (one line per file, sorted by path), so a change
+to a few files changes a few lines. The chatbot loads it into an in-memory Chroma
+collection at startup. No vector-database server or account is needed.
 
-  embed_sync.py --manifest chatbot/data/manifest.json     # sync
+Environment: OPENAI_API_KEY (and optional OPENAI_BASE_URL). A missing key prints a
+warning and exits 0, so forks without secrets do not fail.
+
+  embed_sync.py                                           # sync
   embed_sync.py --dry-run                                 # show what would change
   embed_sync.py --query "where is a record fingerprinted" # try the search
 """
@@ -18,7 +21,7 @@ import argparse, hashlib, json, os, sys, time, urllib.error, urllib.request
 RETRY_CODES = {429, 500, 502, 503, 504}
 FATAL_CODES = {"organization_spend_limit_exceeded", "project_spend_limit_exceeded",
                "credit_balance_exhausted", "insufficient_quota", "invalid_api_key", "model_not_found"}
-WRITE_BATCH = 64            # records per Chroma write; well under Chroma's per-request limits
+BATCH = 64                  # cards per embeddings request
 
 
 class FatalError(RuntimeError):
@@ -43,7 +46,7 @@ def card_hash(card, model, dims):
 
 
 def card_metadata(entry, h):
-    """Chroma metadata values must be str/int/float/bool: no lists, no None."""
+    """Flat str/int values only, so the app can pass them straight to Chroma as metadata."""
     return {"path": entry["path"], "component": entry.get("component") or "", "language": entry.get("language") or "",
             "summary": (entry.get("summary") or "")[:300], "summary_source": entry.get("summary_source") or "none",
             "file_sha256": entry.get("sha256") or "", "lines": int(entry.get("lines") or 0), "card_hash": h}
@@ -94,58 +97,56 @@ def embed_texts(base, key, model, dims, texts, retries=3, delay=2.0):
     raise RuntimeError(last)
 
 
-# ---------- Chroma --------------------------------------------------------------
+# ---------- store (chatbot/data/cards.jsonl) ------------------------------------
 
-class ChromaStore:
-    def __init__(self, collection):
-        self.c = collection
-
-    def existing(self):
-        """{path: card_hash} for every record in the collection."""
-        out, offset = {}, 0
-        while True:
-            r = self.c.get(limit=100, offset=offset, include=["metadatas"])
-            if not r["ids"]:
-                return out
-            for i, m in zip(r["ids"], r["metadatas"]):
-                out[i] = (m or {}).get("card_hash")
-            offset += len(r["ids"])
-
-    def upsert(self, ids, embeddings, documents, metadatas):
-        self.c.upsert(ids=ids, embeddings=embeddings, documents=documents, metadatas=metadatas)
-
-    def delete(self, ids):
-        for i in range(0, len(ids), 100):
-            self.c.delete(ids=ids[i:i + 100])
-
-    def query(self, vec, k):
-        r = self.c.query(query_embeddings=[vec], n_results=k, include=["metadatas", "distances"])
-        return list(zip(r["ids"][0], r["distances"][0], r["metadatas"][0]))
+SCHEMA = 1
 
 
-def open_store(name, model, dims, local_path=None):
-    import chromadb
-    if local_path:
-        client = chromadb.PersistentClient(path=local_path)
-    else:
-        client = chromadb.CloudClient(tenant=os.environ["CHROMA_TENANT"], database=os.environ["CHROMA_DATABASE"],
-                                      api_key=os.environ["CHROMA_API_KEY"])
-    meta = {"embedding_model": model, "dimensions": dims or 0, "schema": 1}
+def load_store(path, model, dims):
+    """{path: record}. A store built with another model, size or schema is discarded."""
+    recs, header = {}, None
+    if os.path.exists(path):
+        try:
+            with open(path) as f:
+                for n, line in enumerate(f):
+                    obj = json.loads(line)
+                    if n == 0:
+                        header = obj.get("_header")
+                    else:
+                        recs[obj["path"]] = obj
+        except (ValueError, KeyError, OSError):
+            print(f"Store {path} could not be read; rebuilding it.")
+            return {}
+    if recs and header != {"embedding_model": model, "dimensions": dims or 0, "schema": SCHEMA}:
+        print("Store was built with a different embedding model or size; recreating it.")
+        return {}
+    return recs
 
-    def get():
-        try:                                        # current Chroma: cosine distance via configuration
-            return client.get_or_create_collection(name=name, configuration={"hnsw": {"space": "cosine"}},
-                                                   metadata=meta, embedding_function=None)
-        except TypeError:                           # older Chroma: cosine distance via metadata
-            return client.get_or_create_collection(name=name, metadata={**meta, "hnsw:space": "cosine"},
-                                                   embedding_function=None)
-    col = get()
-    cm = col.metadata or {}
-    if cm.get("embedding_model") not in (None, model) or cm.get("dimensions") not in (None, dims or 0):
-        print(f"Collection '{name}' was built with a different embedding model or size; recreating it.")
-        client.delete_collection(name)
-        col = get()
-    return ChromaStore(col)
+
+def save_store(path, recs, model, dims):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(json.dumps({"_header": {"embedding_model": model, "dimensions": dims or 0, "schema": SCHEMA}},
+                           sort_keys=True) + "\n")
+        for p in sorted(recs):
+            f.write(json.dumps(recs[p], sort_keys=True, separators=(",", ":")) + "\n")
+    os.replace(tmp, path)
+
+
+def make_record(path, card, meta, vec):
+    return {"path": path, "card_hash": meta["card_hash"], "card": card, "meta": meta,
+            "embedding": [round(x, 6) for x in vec]}
+
+
+def search(recs, vec, k):
+    """Top-k by cosine distance: [(path, distance, meta)]."""
+    def norm(v): return sum(x * x for x in v) ** 0.5 or 1.0
+    qn, out = norm(vec), []
+    for p, r in recs.items():
+        e = r["embedding"]
+        out.append((1 - sum(a * b for a, b in zip(vec, e)) / (qn * norm(e)), p, r["meta"]))
+    return [(p, d, m) for d, p, m in sorted(out)[:k]]
 
 
 # ---------- main ----------------------------------------------------------------
@@ -154,12 +155,12 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", default="chatbot/data/manifest.json")
+    ap.add_argument("--store", default="chatbot/data/cards.jsonl")
     ap.add_argument("--config", default=os.path.join(here, "config.json"))
-    ap.add_argument("--local-path", default=None, help="use a local Chroma folder instead of Chroma Cloud")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--query", default=None)
     ap.add_argument("--top", type=int, default=5)
-    ap.add_argument("--batch-size", type=int, default=WRITE_BATCH)
+    ap.add_argument("--batch-size", type=int, default=BATCH)
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--retry-delay", type=float, default=2.0)
     a = ap.parse_args()
@@ -167,20 +168,16 @@ def main():
     cfg = json.load(open(a.config)) if os.path.exists(a.config) else {}
     model = cfg.get("embedding_model", "text-embedding-3-large")
     dims = cfg.get("embedding_dimensions", 1024)
-    name = cfg.get("chroma_collection", "file_cards")
     key = os.environ.get("OPENAI_API_KEY")
     base = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com")
-
-    missing = [v for v in (["OPENAI_API_KEY"] + ([] if a.local_path else ["CHROMA_API_KEY", "CHROMA_TENANT", "CHROMA_DATABASE"]))
-               if not os.environ.get(v)]
-    if missing:
-        print(f"::warning::Embedding step skipped: {', '.join(missing)} not set.")
+    if not key:
+        print("::warning::Embedding step skipped: OPENAI_API_KEY not set.")
         return 0
-    store = open_store(name, model, dims, a.local_path)
+    recs = load_store(a.store, model, dims)
 
     if a.query:
         vec = embed_texts(base, key, model, dims, [a.query], a.retries, a.retry_delay)[0]
-        for path, dist, meta in store.query(vec, a.top):
+        for path, dist, meta in search(recs, vec, a.top):
             print(f"{dist:.3f}  {path}\n         {meta.get('summary', '')}")
         return 0
 
@@ -189,9 +186,8 @@ def main():
     for f in files:
         card = file_card(f)
         cards[f["path"]] = (card, card_metadata(f, card_hash(card, model, dims)))
-    existing = store.existing()
-    todo = [p for p in sorted(cards) if existing.get(p) != cards[p][1]["card_hash"]]
-    stale = sorted(set(existing) - set(cards))
+    todo = [p for p in sorted(cards) if (recs.get(p) or {}).get("card_hash") != cards[p][1]["card_hash"]]
+    stale = sorted(set(recs) - set(cards))
     if a.dry_run:
         print(f"Dry run: {len(todo)} to embed, {len(stale)} to delete, {len(cards) - len(todo)} unchanged.")
         return 0
@@ -206,11 +202,17 @@ def main():
         except RuntimeError as e:
             print(f"  failed batch starting at {batch[0]}: {e}", file=sys.stderr)
             failed += len(batch); continue
-        store.upsert(batch, vecs, [cards[p][0] for p in batch], [cards[p][1] for p in batch])
+        for p, v in zip(batch, vecs):
+            recs[p] = make_record(p, cards[p][0], cards[p][1], v)
+        save_store(a.store, recs, model, dims)          # keep progress after every batch
         done += len(batch)
     deleted = 0
-    if not stopped:
-        store.delete(stale); deleted = len(stale)
+    if not stopped and stale:
+        for p in stale:
+            recs.pop(p)
+        deleted = len(stale)
+    if done or deleted or not os.path.exists(a.store):
+        save_store(a.store, recs, model, dims)
     print(f"File cards ({model}, {dims} dims): {done} embedded, {failed} failed, "
           f"{len(cards) - len(todo)} unchanged, {deleted} deleted, {len(cards)} files in manifest.")
     if stopped or failed:

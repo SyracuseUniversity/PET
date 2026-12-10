@@ -1,7 +1,7 @@
 name: Update code index
 
 # On every push to main: rebuild the file list, summarize new/changed files,
-# commit the manifest, then embed the summaries into Chroma. No weekly run;
+# embed the summaries (OpenAI), and commit manifest + embeddings. No weekly run;
 # anything that failed is retried on the next push or a manual run.
 on:
   push:
@@ -49,29 +49,34 @@ jobs:
           python indexer/summarize_manifest.py --repo . --config indexer/config.json \
             --manifest chatbot/data/manifest.json | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Commit manifest
+      - name: Embed file cards
+        shell: bash
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          # Never stop here: whatever was embedded is still committed below, and a
+          # failure is reported by the last step so the run still shows red.
+          python indexer/embed_sync.py --manifest chatbot/data/manifest.json \
+            --store chatbot/data/cards.jsonl --config indexer/config.json \
+            | tee -a "$GITHUB_STEP_SUMMARY" || echo "EMBED_FAILED=1" >> "$GITHUB_ENV"
+
+      - name: Commit index
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add chatbot/data/manifest.json
+          git add chatbot/data/manifest.json chatbot/data/cards.jsonl
           if git diff --cached --quiet; then
-            echo "Manifest unchanged." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Index unchanged." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           git commit -m "chore: update code index [skip ci]"
           git pull --rebase origin main
           git push origin HEAD:main
-          echo "Committed updated manifest." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Committed updated index." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Embed file cards into Chroma
-        shell: bash
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          CHROMA_API_KEY: ${{ secrets.CHROMA_API_KEY }}
-          CHROMA_TENANT: ${{ secrets.CHROMA_TENANT }}
-          CHROMA_DATABASE: ${{ secrets.CHROMA_DATABASE }}
+      - name: Fail if embedding did not finish
+        if: env.EMBED_FAILED == '1'
         run: |
-          pip install -r indexer/requirements.txt
-          python indexer/embed_sync.py --manifest chatbot/data/manifest.json \
-            --config indexer/config.json | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::error::Some file cards were not embedded. They will be retried on the next push or manual run."
+          exit 1
