@@ -11,8 +11,9 @@
    "lines": 78,
    "path": ".github/workflows/update-code-index.yml",
    "sha256": "1dcefecf8f4d0430715f1849509e86b931362be2aba97c1b73caf8f904df199c",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "GitHub Actions workflow that rebuilds the code manifest, adds LLM summaries, commits updates, and syncs file cards to Chroma on pushes to main or manual runs. Open it to change indexing triggers, permissions, or the automated indexing and embedding steps.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -23,8 +24,9 @@
    "lines": 97,
    "path": "CONTRIBUTING.md",
    "sha256": "8565bbf1cbc7a5ce225d74fe0a9bb959612b9d30bd1372f0906ec0de07000597",
-   "summary": "Thanks for your interest in PET (Provable Evidence Tracing).",
-   "summary_source": "heuristic",
+   "summary": "Explains PET\u2019s contribution process, development setup, review and licensing constraints, and manual testing checklists for the plugin, smart contract, and gateway. Open it before contributing or when preparing a pull request.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "Contributing to PET",
     "Before you start",
@@ -47,8 +49,9 @@
    "lines": 20,
    "path": "LICENSE",
    "sha256": "24443daddcd8826d1440f0ca4a7b815f57d90a7be0f729c2b30db5e8a9763d2a",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Explains that the repository has no chosen open-source license and that all rights are reserved pending confirmation by DSL and Syracuse University. Open this file to check the project\u2019s current licensing status and note conflicting declarations in legacy files.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -59,8 +62,9 @@
    "lines": 133,
    "path": "README.md",
    "sha256": "c5f9939d019a71e27f7b217a41e32e12202a33e0cec027fdffcba87fb4b7e664",
-   "summary": "PET is an ATAK/CivTAK plugin and blockchain backend for recording forestry supply-chain events as tamper-evident evidence.",
-   "summary_source": "heuristic",
+   "summary": "Root project guide for PET, an ATAK/CivTAK forestry evidence plugin and blockchain prototype. Open it to understand system status and limitations, locate plugin and backend documentation, review setup requirements, or find contribution and project information.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "PET \u2014 Provable Evidence Tracing",
     "Background",
@@ -86,8 +90,9 @@
    "lines": 82,
    "path": "SECURITY.md",
    "sha256": "7586c1923e6e4a950f7b144f56fe6354f9f682b96433eff84a3c2a60ab9729ec",
-   "summary": "PET is a **research prototype** that runs on the **Ethereum Sepolia testnet**.",
-   "summary_source": "heuristic",
+   "summary": "Documents PET\u2019s security model, known vulnerabilities across the plugin, gateway, and smart contract, and how to report issues privately. Open it to assess deployment risks; PET is an unrevised research prototype, and blockchain data is public and permanent.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "Security Policy",
     "Reporting a vulnerability",
@@ -118,8 +123,9 @@
    "lines": 228,
    "path": "indexer/build_manifest.py",
    "sha256": "2ad137dc8b232d3385596a1105cb58b7cd68ffda6b1fa12f825780c3450acfde",
-   "summary": "Build a repo manifest from the files git tracks at a given commit.",
-   "summary_source": "heuristic",
+   "summary": "Builds a deterministic JSON manifest of Git-tracked repository files, including metadata, symbols, imports, and heuristic summaries, while reusing unchanged entries and prior LLM summaries. Open it to understand or modify manifest generation, language extraction, exclusions, or incremental caching.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "git",
     "first_sentence",
@@ -152,8 +158,9 @@
    "lines": 394,
    "path": "indexer/chunker.py",
    "sha256": "7e4e77f1e4cd9366c69c7d407ba72b9774ad112d41b0700f54836848c04f8eb0",
-   "summary": "Split the files in a manifest into retrieval chunks.",
-   "summary_source": "heuristic",
+   "summary": "Splits repository files from a manifest into retrieval chunks, using language-aware structure, line windows, and size-based merging or splitting. Open it when changing chunk boundaries, line citations, chunk metadata, or embedding reuse behavior.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "Unit",
     "Node",
@@ -185,8 +192,9 @@
    "lines": 88,
    "path": "indexer/config.json",
    "sha256": "a93ace5672a75a0a774fb55ca3900966ad38ac9fcbfb70866fc6521793570695",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Configures the indexer\u2019s file exclusions, component path mappings, indexing limits, model settings, chunking, and embedding storage. Open it to change which repository files are indexed or how file cards are generated and stored.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -207,8 +215,9 @@
    "lines": 225,
    "path": "indexer/embed_sync.py",
    "sha256": "ec4f4d1d6186e40b857fe7a639c83521c50fc53aeff23334b55300bca5aae5fd",
-   "summary": "Embed one \"file card\" per manifest file with OpenAI and keep a Chroma collection in sync.",
-   "summary_source": "heuristic",
+   "summary": "Synchronizes manifest file cards with a Chroma collection by embedding new or changed entries, removing stale ones, and optionally querying for similar files. Open this script to configure or troubleshoot the embedding sync, preview changes, or search the indexed codebase.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "FatalError",
     "file_card",
@@ -229,8 +238,9 @@
    "lines": 2,
    "path": "indexer/requirements.txt",
    "sha256": "814c244ee9d7234ba86648bd1448992d6f4c2fa149109dbb329806ddb2039c3e",
-   "summary": "chromadb",
-   "summary_source": "heuristic",
+   "summary": "Lists ChromaDB as a dependency for the indexer. Open this file when setting up or updating the indexer\u2019s Python environment.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -251,8 +261,9 @@
    "lines": 207,
    "path": "indexer/summarize_manifest.py",
    "sha256": "e32ce6ab35551c540e50ea3c399d760afb04a4a36c427a43e6a120aea80015f4",
-   "summary": "Add LLM-written summaries to a manifest built by build_manifest.py (OpenAI API).",
-   "summary_source": "heuristic",
+   "summary": "Adds OpenAI-written summaries to a file manifest, skipping entries already summarized and safely retaining heuristic summaries when requests fail. Open this when configuring or troubleshooting the manifest summarization step, including model selection, API retries, and cost limits.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "FatalError",
     "build_user_prompt",
@@ -273,8 +284,9 @@
    "lines": 84,
    "path": "lingualinkledger/.gitignore",
    "sha256": "37cdbf1503af257331950505efc64a2a3715b6d2704130ef9bf1b0e1edf01a8c",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines files Git should exclude from this Android plugin, including build outputs, IDE metadata, local SDK settings, logs, and keystores. Open it when checking why a file is untracked or deciding whether a generated or machine-specific file belongs in the repository.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -285,8 +297,9 @@
    "lines": 59,
    "path": "lingualinkledger/.gitlab-ci.yml",
    "sha256": "68265bbef08b2c8c991bdee9802c69166f11f46285dd5ddf577542f2d19d59e7",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Configures GitLab CI builds, signing, and release tests for the Android plugin, including MIL and CIV SDK/ODK variants. Open it to adjust pipeline stages, Gradle tasks, artifact retention, or CI templates and credentials.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -297,8 +310,9 @@
    "lines": 181,
    "path": "lingualinkledger/README.md",
    "sha256": "4c0eac4ff34e7f4e58ce9d5f71ce85912a3fdafc2c8d34a1b4913d055fffdc61",
-   "summary": "The PET plugin runs inside [ATAK-CIV](https://github.com/TAK-Product-Center/atak-civ) on Android.",
-   "summary_source": "heuristic",
+   "summary": "Documents the Lingua Link Ledger ATAK-CIV plugin\u2019s features, device files, requirements, setup, build, and troubleshooting. Open it when getting started with the plugin or checking what it currently does and how to install it.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "PET Plugin (ATAK-CIV)",
     "Features",
@@ -327,8 +341,9 @@
    "lines": 286,
    "path": "lingualinkledger/app/build.gradle",
    "sha256": "eb311570f213ae6aee3ee38571ff8231b9857a6c36048793a947420e737d367e",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Configures the Android/ATAK plugin build, including SDK and plugin versions, repository credentials, signing, packaging, and product flavors for supported ATAK environments. Open it to adjust build variants, compatibility settings, or APK generation behavior.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -339,8 +354,9 @@
    "lines": 97,
    "path": "lingualinkledger/app/proguard-gradle.txt",
    "sha256": "034d9679994a63e2a9580111bb8d2105ceda40394a63a9b2e0b29bbec248ba39",
-   "summary": "##################################################################### # Skip down to the 'User Section' # Messing with any items in the 'System Section' will void the warranty ########################",
-   "summary_source": "heuristic",
+   "summary": "ProGuard configuration for the plugin\u2019s Gradle build, preserving Android, ATAK plugin, annotation, and debugging metadata required by the system. Open this file to review shrinker behavior or add plugin-specific keep and dontwarn rules in the user section.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -351,8 +367,9 @@
    "lines": 10,
    "path": "lingualinkledger/app/src/gov/res/values/strings.xml",
    "sha256": "816ea166112dce5a25d1843c7a1c783cad4aa21112445b0ceb3e3a922857b110",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the plugin\u2019s description and distribution statement strings for resource use. Open this file when updating the plugin\u2019s displayed description or release notice.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -363,8 +380,9 @@
    "lines": 34,
    "path": "lingualinkledger/app/src/main/AndroidManifest.xml",
    "sha256": "d44b074e262423962f817e457f55f7e9f9d302c6a77fe94f9f22013100a5f022",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Declares the LinguaLinkLedger Android plugin\u2019s permissions, app metadata and theme, and ATAK plugin-discovery activity. Open this manifest when changing plugin loading, app identity, or required Android permissions.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -375,8 +393,9 @@
    "lines": 11,
    "path": "lingualinkledger/app/src/main/assets/plugin.xml",
    "sha256": "b344012f6866f448b885a94b01bdb0d7cd5befec682baf7e6467085baf5d1c24",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Declares LinguaLinkLedger as a singleton ATAK plugin implementation. Open this file when checking plugin registration or updating its implementation; changes also require incrementing the AndroidManifest versionCode.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -431,8 +450,9 @@
    "lines": 526,
    "path": "lingualinkledger/app/src/main/java/com/atakmap/android/lingualinkledger/plugin/LinguaLinkLedger.java",
    "sha256": "4d7912c120bee165eedb7f69577c3c8a650c440b6635e98169538958684e1e02",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Implements the LinguaLinkLedger ATAK plugin interface, toolbar pane, and workflows for creating data packages with metadata, hashing and storing packages, and sending them. Open this file to trace the plugin lifecycle or change its user-facing package creation and transfer behavior.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "LinguaLinkLedger",
     "private",
@@ -457,8 +477,9 @@
    "lines": 56,
    "path": "lingualinkledger/app/src/main/java/com/atakmap/android/lingualinkledger/plugin/PluginNativeLoader.java",
    "sha256": "ddabb3d311d95fc91889e690e73d5906c4a38e86f3259f8cb656debd08441200",
-   "summary": "Boilerplate code for loading native.",
-   "summary_source": "heuristic",
+   "summary": "Initializes the plugin\u2019s native library directory and loads libraries by validated absolute path. Open this file when debugging native library initialization or loading failures.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "PluginNativeLoader",
     "is",
@@ -474,8 +495,9 @@
    "lines": 21,
    "path": "lingualinkledger/app/src/main/res/drawable/btn_gray.xml",
    "sha256": "6788ba598890d736040461525d6a68a952dedef243674b843ce8a6844e24e37c",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the gray button\u2019s drawable states, using selected styling when pressed, selected, or checked, a disabled background when inactive, and the default background otherwise. Open this resource when changing button state visuals.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -486,8 +508,9 @@
    "lines": 8,
    "path": "lingualinkledger/app/src/main/res/drawable/help_button_bg.xml",
    "sha256": "92466689c1856258074112086a51018f6d351493e665b4df22c10598e4ad6533",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the oval gray background and white border for a help button. Open this drawable when updating the help button\u2019s appearance.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -498,8 +521,9 @@
    "lines": 15,
    "path": "lingualinkledger/app/src/main/res/drawable/new_dark_button_bg.xml",
    "sha256": "d0c77268750ff4fa98ce72c888b4ed8cd2c3e2109cc62b223eeb5bd6a220d90a",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines a dark button background drawable with a subtle gray border, rounded corners, and a black-to-charcoal vertical gradient. Open it when locating or changing the styling of buttons that use this background.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -510,8 +534,9 @@
    "lines": 12,
    "path": "lingualinkledger/app/src/main/res/drawable/new_dark_button_disabled.xml",
    "sha256": "9bfd379311b3dbe6b792571a629e12fa26d1de9b61f5ff1de7e6c8443f35703d",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the disabled-state drawable for dark buttons, using a dark gray fill and border with slightly rounded corners. Open this resource when adjusting the appearance of disabled buttons in the app.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -522,8 +547,9 @@
    "lines": 15,
    "path": "lingualinkledger/app/src/main/res/drawable/new_dark_button_selected.xml",
    "sha256": "6cc6ca90c110fdedf168a37b82856d38a69b4b7f5447bca8375deb546012229b",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines a drawable background for a selected dark button, using a black-to-charcoal gradient with rounded corners and a green border. Open this file when adjusting the selected-state styling of dark buttons.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -534,8 +560,9 @@
    "lines": 7,
    "path": "lingualinkledger/app/src/main/res/drawable/popup_background.xml",
    "sha256": "5c01ca9933dd72041be28a4d90a869616035c8be72664b175e9b65c5e5a712c1",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the dark rounded background, border, and internal spacing used by popup UI elements. Open this drawable when adjusting the appearance of popups.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -546,8 +573,9 @@
    "lines": 46,
    "path": "lingualinkledger/app/src/main/res/layout/help_dialog_layout.xml",
    "sha256": "bb9f19eb2571a59e6f354cf1fc75492df3f8bc4dc145668b8413bfa0a75f01e8",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the plugin\u2019s help dialog layout, explaining its data-package and blockchain evidence features and providing an Exit button. Open it when updating the help text or appearance shown in the plugin\u2019s help popup.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -558,8 +586,9 @@
    "lines": 58,
    "path": "lingualinkledger/app/src/main/res/layout/main_layout.xml",
    "sha256": "6e121660d16d03722726c4ab32fe4e357e45deec03f713a7f2c421d2ad95c399",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the app\u2019s main scrollable screen with the app title, help button, and actions to create/edit or send a data package. Open this layout when changing the primary screen\u2019s structure or controls.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -570,8 +599,9 @@
    "lines": 142,
    "path": "lingualinkledger/app/src/main/res/layout/metadata_form.xml",
    "sha256": "1f48b7a2579fee8c65de0a8a36d01c5012e658af1f20cd11d691d234fab6c66c",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the scrollable create/edit data package form, including name, description, author, location fields, and cancel/create buttons. Open it when changing the metadata dialog\u2019s layout or input controls.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -582,8 +612,9 @@
    "lines": 26,
    "path": "lingualinkledger/app/src/main/res/layout/popup_hash_value.xml",
    "sha256": "ce526db7e579b3e60a716a841e9ba2d67329bd5e9f895d5f015e486be8b3aa67",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the popup layout for displaying a SHA-256 hash value, with a title and a text field for the hash. Open it when changing the popup\u2019s appearance or layout.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -594,8 +625,9 @@
    "lines": 9,
    "path": "lingualinkledger/app/src/main/res/values/colors.xml",
    "sha256": "30be9976356fdd2de9658e9f8ce11eaf1f3c4441a0e8c8f2c5caca360c4a1e9d",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the app\u2019s reusable color resources, including white, dark gray, and heading yellow. Open it when updating or locating the color values used by the Android UI.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -606,8 +638,9 @@
    "lines": 23,
    "path": "lingualinkledger/app/src/main/res/values/dimen.xml",
    "sha256": "689a2ed1d87985bfa442d1374a5cbdfd1f652e51ad455db5bd80c27411ff070b",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines a shared Android dimension resource for layout spacing, currently providing a 6dp auto margin. Open this file when adjusting app-wide dimension values used by project libraries.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -618,8 +651,9 @@
    "lines": 12,
    "path": "lingualinkledger/app/src/main/res/values/strings.xml",
    "sha256": "891b4fe51bdbacb5042fb6ead2f5290f1340f0279098ebe63c342e7843c238d2",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the app\u2019s display name and short description in Android string resources. Open it when updating the app\u2019s branding or description.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -630,8 +664,9 @@
    "lines": 127,
    "path": "lingualinkledger/app/src/main/res/values/styles.xml",
    "sha256": "91daa182a932eff5c6f3750348663ecbc2c513267afaecbbec941af2e913af0b",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the app\u2019s Android themes and reusable widget styles, including ATAK-compatible buttons, spinners, edit fields, dropdowns, and dark buttons. Open it when adjusting the plugin\u2019s visual defaults or troubleshooting theme and widget behavior.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -642,8 +677,9 @@
    "lines": 3,
    "path": "lingualinkledger/app/src/main/res/xml/com_android_vending_archive_opt_out.xml",
    "sha256": "e077780cd7268aa217553c333e6c52d78fea4cbd60651d8a2a30bba907191587",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Declares the app\u2019s opt-out of Google Play app archiving; open this resource when checking or changing the app\u2019s archive eligibility.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -656,8 +692,9 @@
    "lines": 14,
    "path": "lingualinkledger/app/src/test/java/com/atakmap/android/test/ExampleTest.java",
    "sha256": "96f062061c00e3d2424ad6d862ac0dfdb72daa79ee63a56fda54e3850d69ce68",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Example JUnit test showing the project\u2019s basic test structure with a simple arithmetic assertion. Open it when looking for a minimal test example or checking test configuration.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "ExampleTest",
     "basicArithmetic"
@@ -671,8 +708,9 @@
    "lines": 21,
    "path": "lingualinkledger/build.gradle",
    "sha256": "e66e345ef704d19d92340502dd123d0218fc2f194c2c6b93bb40bf8bdb1b3257",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Configures the LinguaLinkLedger Gradle build with Android Gradle Plugin 7.4.2 and Google/Maven Central repositories, plus a clean task. Open it when adjusting project-wide build setup or dependency repositories.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -683,8 +721,9 @@
    "lines": 3,
    "path": "lingualinkledger/gradle.properties",
    "sha256": "0fb9f7c42599eb9cd512724e106261bd56285bd56a14f9d6aade709323309918",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines Gradle-wide settings for AndroidX and the JVM memory allocation used by Gradle. Open it when adjusting build behavior or diagnosing Gradle memory issues.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -695,8 +734,9 @@
    "lines": 2,
    "path": "lingualinkledger/settings.gradle",
    "sha256": "4b919cfffaed71637d1ee9c89f21f4247273e14eb8433afdcd0672eba906b41f",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the Gradle project structure by including the app module. Open this file when checking which modules belong to the project.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -707,8 +747,9 @@
    "lines": 301,
    "path": "witec-demo/README.md",
    "sha256": "4921bf626892fe395eb287a1da85f63705e74780e3c11ce9a6aef3695b2672c0",
-   "summary": "This folder contains the on-chain half of PET:",
-   "summary_source": "heuristic",
+   "summary": "Documents the PET Sepolia blockchain backend: its TimberDemo contract, Flask gateway API and dashboard, configuration, and Azure deployment setup. Open it to deploy or test the prototype, use its endpoints, or understand its security and operational limitations.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "PET Blockchain Backend",
     "How it works",
@@ -740,8 +781,9 @@
    "lines": 2,
    "path": "witec-demo/env.sample",
    "sha256": "b0855837235e9ad4bd4f5ff171bac8602c2b80045d10ba66affd0c16fd5b39f8",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Sample environment-variable template for the gateway\u2019s private key and Sepolia RPC endpoint; open it when setting up the demo\u2019s local or deployment configuration.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -752,8 +794,9 @@
    "lines": 17,
    "path": "witec-demo/gateway/flask-app.service",
    "sha256": "f24cca72388ef0540e1696746d106dfb37b306fee493b3f1aca5a89cfd21457d",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Systemd unit for running the gateway\u2019s Flask app as user az, loading optional environment settings, and directing output to log files. Open it to inspect or change how the app starts, restarts, and runs at boot.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -772,8 +815,9 @@
    "lines": 805,
    "path": "witec-demo/gateway/server.py",
    "sha256": "372c9dafdc605ae3530dae662ede51662037e6fbd16a38403bca2cbdec3af34d",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Flask API gateway for managing blockchain-backed records and verifications, including transaction submission, record lookup, chain-of-custody data, and service health. Open it when tracing or changing the backend routes that connect the app to the contract.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "get_gas_prices",
     "health_check",
@@ -795,8 +839,9 @@
    "lines": 31,
    "path": "witec-demo/gateway/witec-demo-nginx",
    "sha256": "822745fa55c4207241988e9353d9bff5c34d5c468178dded2958331d147f6bb8",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Nginx virtual-host configuration for witec.io, proxying HTTPS requests to the app on port 5000 and redirecting HTTP to HTTPS. Open it to review or change gateway routing, forwarded headers, TLS certificates, or domain settings.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -807,8 +852,9 @@
    "lines": 65,
    "path": "witec-demo/guide.sh",
    "sha256": "002977a0e0135241f3141ed7c12bf53b5f1e7f102daedff4ec9ee88325ae2db5",
-   "summary": "Set up SSH keys",
-   "summary_source": "heuristic",
+   "summary": "A deployment checklist for the Witec demo, covering Azure VM setup, smart contract deployment, Flask and Nginx configuration, and SSL. Open it when provisioning or updating the gateway environment.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -819,8 +865,9 @@
    "lines": 166,
    "path": "witec-demo/helpers/TimberDemo.sol",
    "sha256": "e18c020aeb18a95a29bc181cf15429a2312b76f6dbc5bd2b1a6e4c5c0c25f11d",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Implements a demo Solidity contract for timber chain-of-custody records, supporting record creation, role-based verification, deactivation, and querying verification history. Open it to understand the gateway\u2019s on-chain record lifecycle and role configuration.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "TimberDemo",
     "RecordCreated",
@@ -850,8 +897,9 @@
    "lines": 29,
    "path": "witec-demo/helpers/deploy.js",
    "sha256": "5a62895e9aa53290adbbc082b39a19a076a7136be75945e2d4e79e9bc0e59b72",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Deploys the TimberDemo smart contract with Hardhat and saves its address, network, and deployment timestamp to deployment.json. Open this helper when deploying the demo contract or checking how deployment details are recorded.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": [
     "main"
    ]
@@ -867,8 +915,9 @@
    "lines": 15,
    "path": "witec-demo/helpers/hardhat.config.js",
    "sha256": "a5b673dd16d1075d5cf005f62036e7e3067cfb1c3472c80dbdc40ee905004bd5",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Configures Hardhat for Solidity 0.8.28 and the Sepolia network, loading RPC and wallet settings from environment variables with a fallback RPC endpoint. Open it when adjusting contract compilation or deployment settings.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -879,8 +928,9 @@
    "lines": 38,
    "path": "witec-demo/helpers/make_vm.sh",
    "sha256": "84c82a425274a7ac12b340b9f71a739ad12d765dff3affd8cb7cf83b81d4eb41",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Creates the witec-demo Azure resource group and Ubuntu VM, opens inbound HTTP and HTTPS traffic, and prints the VM\u2019s IP address. Open this script when setting up the demo gateway VM or reviewing its network access configuration.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   },
   {
@@ -891,8 +941,9 @@
    "lines": 20,
    "path": "witec-demo/package.json",
    "sha256": "28c6944ce8340db25b8d8392e485443b40bf9e78c0c45d5b7fba51758187b503",
-   "summary": "",
-   "summary_source": "none",
+   "summary": "Defines the witec-demo Node.js package, including its CommonJS configuration and Hardhat, toolbox, and dotenv dependencies. Open it to review project dependencies or package scripts; it currently has no test suite configured.",
+   "summary_model": "gpt-6-luna",
+   "summary_source": "llm",
    "symbols": []
   }
  ],
