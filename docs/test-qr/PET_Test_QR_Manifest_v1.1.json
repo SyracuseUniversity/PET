@@ -1,0 +1,471 @@
+{
+  "title": "PET simulated test QR codes, v1.1",
+  "changes_from_v1": [
+    "Scenario corrected: batch 0005 is now cleaned into a new label, SAR-TEST-0013, before being combined at Stored. v1 combined 0005 at Stored without cleaning it, which breaks the scope's rule that nothing is Stored before it is Cleaned.",
+    "New label SAR-TEST-0013. Labels 0001-0008 and E1-E7 have unchanged contents; only captions changed (0005, 0006).",
+    "Format rules clarified (ASK-1), every refusal given a reason code, and 26 text-only rule cases added for unit tests."
+  ],
+  "status": "PROVISIONAL and SIMULATED. The real weatherproof labels and their content are still being decided (scope Q3). Keep the label reader in one place so a different format can replace this one.",
+  "format": {
+    "prefix": "PET1|",
+    "separator": "|",
+    "field": "key=value (keys lower case)",
+    "id": "REQUIRED. The batch's authoritative identity. Normalise by trimming spaces and upper-casing. Valid afterwards: A-Z, 0-9 and '-', starting and ending with a letter or digit, 4-40 characters (regex ^[A-Z0-9][A-Z0-9-]{2,38}[A-Z0-9]$).",
+    "species": "optional convenience copy: recorded, never trusted",
+    "test": "optional; '1' marks a simulated label. The app should show such records as TEST LABEL.",
+    "unknown_keys": "ignored",
+    "trimming": "Only the space character (U+0020) is trimmed from id. Tabs, non-breaking spaces and line breaks stay in, so the id is refused.",
+    "case": "Only ASCII a-z is upper-cased. Any non-ASCII character makes the id invalid, so two different label texts can never become one id, and every language reads it the same way.",
+    "keys": "Keys must match exactly: 'ID=' is not 'id='.",
+    "malformed": "Refused as malformed: a field with no '=', an empty field (including a trailing '|'), an empty key, or a key given twice. A value is split at its first '=', so a value may contain '='.",
+    "test_values": "test=1 means simulated; test absent or test=0 means real; any other value is refused.",
+    "versions": "'PET' followed by digits other than 1 (e.g. PET9, PET10) is refused as unsupported_version. Anything else not starting 'PET1|' is refused as not_pet_label.",
+    "id_match": "The whole normalised id must match the pattern (a full match, not a search).",
+    "reason_codes": [
+      "not_pet_label",
+      "unsupported_version",
+      "malformed",
+      "missing_id",
+      "invalid_id",
+      "invalid_test_value"
+    ]
+  },
+  "codes": [
+    {
+      "ref": "SAR-TEST-0001",
+      "file": "png/SAR-TEST-0001.png",
+      "payload": "PET1|id=SAR-TEST-0001|species=Red pine|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0001",
+      "test": true,
+      "title": "Collection batch 1",
+      "role": "Collecting. Parent of batch 4",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0001",
+      "reason": null,
+      "file_bare": "png_bare/SAR-TEST-0001.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "SAR-TEST-0002",
+      "file": "png/SAR-TEST-0002.png",
+      "payload": "PET1|id=SAR-TEST-0002|species=Red pine|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0002",
+      "test": true,
+      "title": "Collection batch 2",
+      "role": "Collecting. Parent of batch 4",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0002",
+      "reason": null,
+      "file_bare": "png_bare/SAR-TEST-0002.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "SAR-TEST-0003",
+      "file": "png/SAR-TEST-0003.png",
+      "payload": "PET1|id=SAR-TEST-0003|species=Red pine|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0003",
+      "test": true,
+      "title": "Collection batch 3",
+      "role": "Collecting. Parent of batch 4",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0003",
+      "reason": null,
+      "file_bare": "png_bare/SAR-TEST-0003.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "SAR-TEST-0004",
+      "file": "png/SAR-TEST-0004.png",
+      "payload": "PET1|id=SAR-TEST-0004|species=Red pine|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0004",
+      "test": true,
+      "title": "Combined batch 4",
+      "role": "New label at Cleaning, from batches 1, 2, 3",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0004",
+      "reason": null,
+      "file_bare": "png_bare/SAR-TEST-0004.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "SAR-TEST-0005",
+      "file": "png/SAR-TEST-0005.png",
+      "payload": "PET1|id=SAR-TEST-0005|species=Red pine|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0005",
+      "test": true,
+      "title": "Collection batch 5",
+      "role": "Collecting. Cleaned into batch 13",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0005",
+      "reason": null,
+      "file_bare": "png_bare/SAR-TEST-0005.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "SAR-TEST-0013",
+      "file": "png/SAR-TEST-0013.png",
+      "payload": "PET1|id=SAR-TEST-0013|species=Red pine|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0013",
+      "test": true,
+      "title": "Cleaned batch 13",
+      "role": "New label at Cleaning, from batch 5",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0013",
+      "reason": null,
+      "file_bare": "png_bare/SAR-TEST-0013.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "SAR-TEST-0006",
+      "file": "png/SAR-TEST-0006.png",
+      "payload": "PET1|id=SAR-TEST-0006|species=Red pine|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0006",
+      "test": true,
+      "title": "Combined batch 6",
+      "role": "New label at Stored, from batches 4 and 13",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0006",
+      "reason": null,
+      "file_bare": "png_bare/SAR-TEST-0006.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "SAR-TEST-0007",
+      "file": "png/SAR-TEST-0007.png",
+      "payload": "PET1|id=SAR-TEST-0007|species=White spruce|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0007",
+      "test": true,
+      "title": "Spare batch 7",
+      "role": "Spare collection batch",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0007",
+      "reason": null,
+      "file_bare": "png_bare/SAR-TEST-0007.png",
+      "species": "White spruce"
+    },
+    {
+      "ref": "SAR-TEST-0008",
+      "file": "png/SAR-TEST-0008.png",
+      "payload": "PET1|id=SAR-TEST-0008|species=White spruce|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0008",
+      "test": true,
+      "title": "Spare batch 8",
+      "role": "Spare collection batch",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0008",
+      "reason": null,
+      "file_bare": "png_bare/SAR-TEST-0008.png",
+      "species": "White spruce"
+    },
+    {
+      "ref": "E1",
+      "file": "png/E1.png",
+      "payload": "PET1|id= sar-test-0009 |species=Red pine|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0009",
+      "test": true,
+      "title": "E1: Untidy ID: spaces and lower case",
+      "role": "Trim spaces and upper-case before use",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0009",
+      "reason": null,
+      "file_bare": "png_bare/E1.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "E2",
+      "file": "png/E2.png",
+      "payload": "PET1|id=SAR-TEST-0010|species=Red pine|colour=blue|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-0010",
+      "test": true,
+      "title": "E2: Unknown extra field",
+      "role": "Unknown fields are ignored",
+      "verdict": "EXPECTED: ACCEPTED as SAR-TEST-0010",
+      "reason": null,
+      "file_bare": "png_bare/E2.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "E3",
+      "file": "png/E3.png",
+      "payload": "PET1|species=Red pine|test=1",
+      "expect": "refuse",
+      "batch_id": null,
+      "test": true,
+      "title": "E3: No batch ID",
+      "role": "The id field is required",
+      "verdict": "EXPECTED: REFUSED - no batch ID",
+      "reason": "missing_id",
+      "file_bare": "png_bare/E3.png",
+      "species": "Red pine"
+    },
+    {
+      "ref": "E4",
+      "file": "png/E4.png",
+      "payload": "PET1|id=SAR TEST/0011|test=1",
+      "expect": "refuse",
+      "batch_id": null,
+      "test": true,
+      "title": "E4: Illegal characters in ID",
+      "role": "Space and '/' are not allowed (see PL-33)",
+      "verdict": "EXPECTED: REFUSED - invalid batch ID",
+      "reason": "invalid_id",
+      "file_bare": "png_bare/E4.png"
+    },
+    {
+      "ref": "E5",
+      "file": "png/E5.png",
+      "payload": "PET9|id=SAR-TEST-0012|test=1",
+      "expect": "refuse",
+      "batch_id": null,
+      "test": true,
+      "title": "E5: Unsupported label version",
+      "role": "Only PET1 is understood",
+      "verdict": "EXPECTED: REFUSED - unsupported version",
+      "reason": "unsupported_version",
+      "file_bare": "png_bare/E5.png"
+    },
+    {
+      "ref": "E6",
+      "file": "png/E6.png",
+      "payload": "https://example.com/not-a-pet-label",
+      "expect": "refuse",
+      "batch_id": null,
+      "test": false,
+      "title": "E6: Not a PET label",
+      "role": "An ordinary QR code, e.g. a web link",
+      "verdict": "EXPECTED: REFUSED - not a PET label",
+      "reason": "not_pet_label",
+      "file_bare": "png_bare/E6.png"
+    }
+  ],
+  "multi_code_photo": {
+    "ref": "E7",
+    "file": "png/E7_two_codes.png",
+    "payloads": [
+      "PET1|id=SAR-TEST-0001|species=Red pine|test=1",
+      "PET1|id=SAR-TEST-0002|species=Red pine|test=1"
+    ],
+    "expect": "refuse",
+    "reason": "two or more QR codes in one photo (S4)"
+  },
+  "scenario": [
+    "Collecting: scan SAR-TEST-0001, 0002 and 0003 (three collection batches).",
+    "Cleaning: merge 0001, 0002 and 0003 into SAR-TEST-0004 (new label). The three parents close.",
+    "Collecting: scan SAR-TEST-0005.",
+    "Cleaning: clean 0005 into SAR-TEST-0013 (new label). 0005 closes.",
+    "Stored: record a storage event on 0004, then combine 0004 and 0013 into SAR-TEST-0006 (if Combine-at-Stored is built).",
+    "Planting: record the planting event on 0006 (or on 0004 if Combine-at-Stored was dropped). The batch closes.",
+    "Must be refused: merging 0001 again (already closed); scanning the same parent twice in one merge; Stored before Cleaning on a fresh batch (e.g. 0007), per the stage-order table; combining 0005 at Stored before it is cleaned."
+  ],
+  "string_cases": [
+    {
+      "payload": "PET1|id=\tSAR-TEST-0020|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.1 tab is not trimmed"
+    },
+    {
+      "payload": "PET1|id=\u00a0SAR-TEST-0021|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.1 non-breaking space is not trimmed"
+    },
+    {
+      "payload": "PET1|id=sar-test-0022|test=1",
+      "expect": "accept",
+      "reason": null,
+      "batch_id": "SAR-TEST-0022",
+      "test": true,
+      "tests": "ASK-1.2 ASCII lower case is upper-cased"
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-\u0131023|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.2 non-ASCII letter (dotless i) is invalid"
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-\u017f024|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.2 non-ASCII letter (long s) is invalid"
+    },
+    {
+      "payload": "PET1|ID=SAR-TEST-0025|test=1",
+      "expect": "refuse",
+      "reason": "missing_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.3 keys are case-sensitive"
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-0026|test=1|",
+      "expect": "refuse",
+      "reason": "malformed",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.4 trailing |"
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-0027||test=1",
+      "expect": "refuse",
+      "reason": "malformed",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.4 empty field"
+    },
+    {
+      "payload": "PET1|=x|id=SAR-TEST-0028|test=1",
+      "expect": "refuse",
+      "reason": "malformed",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.4 empty key"
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-0029|novalue|test=1",
+      "expect": "refuse",
+      "reason": "malformed",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.4 field with no ="
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-0030|id=SAR-TEST-0031",
+      "expect": "refuse",
+      "reason": "malformed",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.4 key given twice"
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-0032|note=a=b|test=1",
+      "expect": "accept",
+      "reason": null,
+      "batch_id": "SAR-TEST-0032",
+      "test": true,
+      "tests": "ASK-1.4 value split at first ="
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-0033|test=0",
+      "expect": "accept",
+      "reason": null,
+      "batch_id": "SAR-TEST-0033",
+      "test": false,
+      "tests": "ASK-1.5 test=0 is a real label"
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-0034",
+      "expect": "accept",
+      "reason": null,
+      "batch_id": "SAR-TEST-0034",
+      "test": false,
+      "tests": "ASK-1.5 test absent is a real label"
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-0035|test=2",
+      "expect": "refuse",
+      "reason": "invalid_test_value",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.5 other test values refused"
+    },
+    {
+      "payload": "PET10|id=SAR-TEST-0036|test=1",
+      "expect": "refuse",
+      "reason": "unsupported_version",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.6 PET plus other digits"
+    },
+    {
+      "payload": "PET1",
+      "expect": "refuse",
+      "reason": "not_pet_label",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.6 PET1 without | is not a PET label"
+    },
+    {
+      "payload": "PETX|id=SAR-TEST-0037|test=1",
+      "expect": "refuse",
+      "reason": "not_pet_label",
+      "batch_id": null,
+      "test": null,
+      "tests": "ASK-1.6 PET without digits"
+    },
+    {
+      "payload": "PET1|species=Red pine|id= SAR-TEST-0038 |test=1",
+      "expect": "accept",
+      "reason": null,
+      "batch_id": "SAR-TEST-0038",
+      "test": true,
+      "tests": "field order is free; spaces trimmed"
+    },
+    {
+      "payload": "PET1|id=|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "empty id"
+    },
+    {
+      "payload": "PET1|id=AB1|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "id too short (3)"
+    },
+    {
+      "payload": "PET1|id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA|test=1",
+      "expect": "accept",
+      "reason": null,
+      "batch_id": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "test": true,
+      "tests": "id at maximum length (40)"
+    },
+    {
+      "payload": "PET1|id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "id too long (41)"
+    },
+    {
+      "payload": "PET1|id=-ABC1|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "id starting with a hyphen"
+    },
+    {
+      "payload": "PET1|id=ABC1-|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "id ending with a hyphen"
+    },
+    {
+      "payload": "PET1|id=SAR-TEST-0039\n|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "batch_id": null,
+      "test": null,
+      "tests": "trailing newline inside the id"
+    }
+  ]
+}

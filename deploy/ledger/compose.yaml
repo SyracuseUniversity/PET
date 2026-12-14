@@ -1,0 +1,192 @@
+# PET: the ledger group (B2, B1; D70-D72; Handoff 2 Section 9): the chain,
+# Hardhat's node with PET_Contract, and the gateway with its dashboard. Run
+# it through deploy/scripts/ledger.sh, which loads deploy/hosts/<host>.env
+# and the secrets file. The chain's RPC port stays on this group's own
+# network, and is published on the host's loopback only (127.0.0.1), on
+# every host; the gateway's HTTPS port on the host's publish address (its
+# bind address; on the Mac, the VM's 127.0.0.1, forwarded by the kit's Lima
+# rule to the bind address only, D87, 1).
+name: pet-ledger
+
+services:
+  chain:
+    image: pet/chain:${PET_LEDGER_TAG:-dev}-${PET_ARCH:?}
+    platform: ${PET_PLATFORM:?}
+    pull_policy: never
+    build:
+      context: ../../witec-demo-main
+      dockerfile: ../deploy/ledger/Dockerfile.chain
+      additional_contexts:
+        solc: ${PET_SOLC_DIR:?}
+    ports:
+      - "127.0.0.1:${PET_CHAIN_PORT:-8545}:8545"
+    environment:
+      PET_DEPLOYMENT_FILE: /pet/state/deployment.json
+    volumes:
+      - chain-state:/pet/state
+    healthcheck:
+      # The node answers with Hardhat's own chain ID, 31337 (0x7a69).
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch("http://127.0.0.1:8545", {method: "POST",
+          headers: {"content-type": "application/json"},
+          body: JSON.stringify({jsonrpc: "2.0", id: 1, method: "eth_chainId",
+          params: []})}).then((r) => r.json()).then((j) =>
+          process.exit(j.result === "0x7a69" ? 0 : 1), () => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: ${PET_CHAIN_START_PERIOD:-60s}
+    restart: unless-stopped
+
+  gateway:
+    image: pet/gateway:${PET_LEDGER_TAG:-dev}-${PET_ARCH:?}
+    platform: ${PET_PLATFORM:?}
+    pull_policy: never
+    build:
+      context: ../../witec-demo-main/gateway
+      dockerfile: ../../deploy/ledger/Dockerfile.gateway
+    depends_on:
+      chain:
+        condition: service_healthy
+    ports:
+      - "${PET_PUBLISH_ADDR:?}:${PET_GATEWAY_PORT:?}:5443"
+    environment:
+      PET_RPC_URL: http://chain:8545
+      PET_STATE_DIR: /pet/state
+      # The dashboard's name for the chain, from the host's settings file.
+      PET_CHAIN_NAME: ${PET_CHAIN_NAME:?}
+      # GW-01 (D72, 4): name:key pairs, from the secrets file.
+      PET_GATEWAY_PHONE_KEYS: ${PET_GATEWAY_PHONE_KEYS:?}
+      # Hardhat's account #0 (0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266),
+      # which the chain funds and deploys from: a well-known test key, as
+      # the node prints it at every start. It is worth nothing off chain
+      # 31337; the gateway's guard refuses any other chain, and a key that
+      # is not the chain's own first account (D70, 4d). Never use it
+      # anywhere else.
+      PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+    volumes:
+      # PET_Contract's address and ABI, as ledger.sh up records them.
+      - chain-state:/pet/state:ro
+      # The server certificate, the key and the CA's certificate, which
+      # ledger.sh up copies in from outside the repo; the gateway's user
+      # can read them, not change them.
+      - gateway-tls:/pet/tls
+    healthcheck:
+      # /health over HTTPS, with the chain answering behind it. The name
+      # is checked from the host (ledger.sh check), not here.
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import json, ssl, urllib.request;
+          c = ssl.create_default_context(cafile="/pet/tls/ca.pem");
+          c.check_hostname = False;
+          r = urllib.request.urlopen("https://127.0.0.1:5443/health",
+          context=c, timeout=5);
+          raise SystemExit(0 if json.load(r).get("connected") else 1)
+      # Longer under emulation (hosts/pc-arm64.env), where one probe can
+      # take longer than 8 s.
+      interval: 10s
+      timeout: ${PET_GATEWAY_HEALTH_TIMEOUT:-8s}
+      retries: 12
+      start_period: ${PET_GATEWAY_START_PERIOD:-30s}
+    restart: unless-stopped
+
+  # D99, D100 (Corrections 3.41, 3.44): the gateway on Sepolia, when the
+  # host's settings say PET_CHAIN=sepolia; ledger.sh starts this or the two
+  # above, never both. No local chain: the gateway contacts the one access
+  # point the settings name (PET_SEPOLIA_RPC), and nothing else. Its values
+  # default to empty here, so a Hardhat start needs none of them; the
+  # gateway's guard refuses to start without each it needs.
+  gateway-sepolia:
+    image: pet/gateway:${PET_LEDGER_TAG:-dev}-${PET_ARCH:?}
+    platform: ${PET_PLATFORM:?}
+    pull_policy: never
+    profiles: ["sepolia"]
+    # D102: the dashboard finds whichever gateway runs by the one name.
+    networks:
+      default:
+        aliases: [gateway]
+    ports:
+      - "${PET_PUBLISH_ADDR:?}:${PET_GATEWAY_PORT:?}:5443"
+    environment:
+      PET_CHAIN: sepolia
+      PET_CHAIN_NAME: Sepolia
+      PET_STATE_DIR: /pet/state
+      PET_GATEWAY_PHONE_KEYS: ${PET_GATEWAY_PHONE_KEYS:-}
+      PET_SEPOLIA_RPC: ${PET_SEPOLIA_RPC:-}
+      PET_SEPOLIA_ACCOUNT: ${PET_SEPOLIA_ACCOUNT:-}
+      PET_SEPOLIA_MAX_FEE_GWEI: ${PET_SEPOLIA_MAX_FEE_GWEI:-}
+      PET_SEPOLIA_MIN_BALANCE: ${PET_SEPOLIA_MIN_BALANCE:-}
+      PET_EXPLORER_URL: ${PET_EXPLORER_URL:-}
+      # From the secrets file, outside the repo: the access point's key
+      # (Alchemy's; none for PublicNode) and this host's own Sepolia key,
+      # never Hardhat's (D100, b).
+      PET_SEPOLIA_RPC_KEY: ${PET_SEPOLIA_RPC_KEY:-}
+      PRIVATE_KEY: ${PET_SEPOLIA_PRIVATE_KEY:-}
+    volumes:
+      # The Sepolia deployment record and PET_Contract's ABI, as ledger.sh
+      # up copies them (the record from the repo, the ABI from the chain
+      # image), and the server certificate.
+      - sepolia-state:/pet/state:ro
+      - gateway-tls:/pet/tls
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import json, ssl, urllib.request;
+          c = ssl.create_default_context(cafile="/pet/tls/ca.pem");
+          c.check_hostname = False;
+          r = urllib.request.urlopen("https://127.0.0.1:5443/health",
+          context=c, timeout=15);
+          raise SystemExit(0 if json.load(r).get("connected") else 1)
+      # Each probe asks the access point about five questions (about 100
+      # of Alchemy's units): once a minute after the start, not every 10 s.
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
+    restart: unless-stopped
+
+  # D102 (Corrections 3.46): the dashboard for the host's own browser,
+  # read-only, over plain HTTP, published on 127.0.0.1 only on every host
+  # (on the Mac, Colima forwards it to the Mac's 127.0.0.1 only). It
+  # forwards the dashboard's GET paths to the gateway's HTTPS API, the demo
+  # CA checked, and refuses everything else; it holds no key.
+  dashboard:
+    image: pet/gateway:${PET_LEDGER_TAG:-dev}-${PET_ARCH:?}
+    platform: ${PET_PLATFORM:?}
+    pull_policy: never
+    command: ["python", "dashboard_proxy.py"]
+    ports:
+      - "127.0.0.1:${PET_DASHBOARD_PORT:-5480}:5480"
+    volumes:
+      - gateway-tls:/pet/tls:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import json, urllib.request;
+          r = urllib.request.urlopen("http://127.0.0.1:5480/health", timeout=15);
+          raise SystemExit(0 if json.load(r).get("connected") else 1)
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
+    restart: unless-stopped
+
+volumes:
+  chain-state:
+  gateway-tls:
+  sepolia-state:

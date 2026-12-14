@@ -60,7 +60,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Author"
+            android:text="Author (typed, not checked)"
             android:textSize="14sp"
             android:paddingBottom="4dp" />
 
@@ -73,47 +73,34 @@
             android:maxLines="1"
             android:layout_marginBottom="12dp" />
 
-        <!-- Latitude -->
+        <!-- Stage (D44): ATAK's PluginSpinner, so opening it cannot crash ATAK (PL-35, D46) -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Latitude"
+            android:text="Stage"
             android:textSize="14sp"
             android:paddingBottom="4dp" />
 
-        <EditText
-            android:id="@+id/metadata_latitude"
+        <com.atakmap.android.gui.PluginSpinner
+            android:id="@+id/metadata_stage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="e.g. 37.123456"
-            android:inputType="numberDecimal|numberSigned"
-            android:maxLines="1"
-            android:layout_marginBottom="12dp"
-            android:focusable="false"
-            android:clickable="false"
-            android:cursorVisible="false"
-            android:background="@android:color/transparent" />
+            android:layout_marginBottom="12dp" />
 
-        <!-- Longitude -->
+        <!-- Position (V1.2): the phone's own, by ATAK's location, never the map; not editable -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Longitude"
+            android:text="Position"
             android:textSize="14sp"
             android:paddingBottom="4dp" />
 
-        <EditText
-            android:id="@+id/metadata_longitude"
+        <TextView
+            android:id="@+id/metadata_position"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="e.g. -122.123456"
-            android:inputType="numberDecimal|numberSigned"
-            android:maxLines="1"
-            android:layout_marginBottom="20dp"
-            android:focusable="false"
-            android:clickable="false"
-            android:cursorVisible="false"
-            android:background="@android:color/transparent" />
+            android:textSize="14sp"
+            android:layout_marginBottom="20dp" />
 
         <!-- Buttons -->
         <LinearLayout

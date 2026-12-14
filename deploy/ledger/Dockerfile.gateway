@@ -1,0 +1,38 @@
+# PET: the gateway image (B1; D70, 3 and 4; Handoff 2 Section 9, B1 IN
+# CONTAINERS): witec-demo-main's server.py and its dashboard under
+# gunicorn, over HTTPS with the demo CA's server certificate, as a non-root
+# user. The build context is witec-demo-main/gateway. Built on this PC
+# only, for amd64 and arm64, and carried to the hosts as image files (S7).
+ARG PYTHON_IMAGE=python@sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d
+
+FROM ${PYTHON_IMAGE}
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+# The 49 pinned wheels (requirements.txt), each checked by its SHA-256:
+# wheels only, and nothing pip would resolve beyond the list. The only
+# step that uses the network: pypi.org and files.pythonhosted.org.
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --index-url https://pypi.org/simple \
+        --require-hashes --only-binary=:all: --no-deps \
+        -r /tmp/requirements.txt \
+    && pip check \
+    && rm /tmp/requirements.txt
+RUN --network=none useradd --system --uid 10001 --user-group \
+        --home-dir /app --shell /usr/sbin/nologin pet
+WORKDIR /app
+# D100: sepolia.py and deploy_sepolia.py are used only with PET_CHAIN=sepolia.
+# D102: dashboard_proxy.py, the read-only HTTP dashboard (compose's service
+# "dashboard", the same image).
+COPY server.py sepolia.py deploy_sepolia.py dashboard_proxy.py ./
+COPY static static
+# /pet/state (PET_Contract's address and ABI, read-only) and /pet/tls (the
+# server certificate and key) are volumes; deploy/ledger/compose.yaml.
+USER pet
+EXPOSE 5443
+# One sync worker, so the writes' nonces stay in order (GW-06); --preload
+# runs the guard once, before gunicorn listens (D70, 4d). D100: --timeout
+# 60, above a Sepolia write's 20 s wait for its receipt (the default 30 s
+# could kill the worker in the middle of one).
+CMD ["gunicorn", "--bind", "0.0.0.0:5443", \
+     "--certfile", "/pet/tls/server.pem", "--keyfile", "/pet/tls/server.key", \
+     "--workers", "1", "--timeout", "60", "--preload", "--access-logfile", "-", \
+     "server:app"]

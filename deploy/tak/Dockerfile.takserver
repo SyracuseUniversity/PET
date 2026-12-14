@@ -1,0 +1,44 @@
+# PET: TAK Server 5.8-RELEASE-92 (D74-D76; Handoff 2 Section 9). Built by
+# deploy/scripts/up.sh with no network, on the pinned Temurin image (Java
+# 17.0.20+8 on Ubuntu 22.04), from the host's own tak.gov download (build
+# context "takfiles"). It adds no Ubuntu package (Corrections 3.14). The
+# same image runs TAK Server (takserver) and, once, TAK's schema tool
+# (tak-schema): see compose.yaml.
+ARG TEMURIN_IMAGE=eclipse-temurin@sha256:51d32af96fb8a13ffbc96c719d7b05447a04ca69f314627d64050a64ecd13057
+
+# Check tak.gov's two packages (SHA-256, key, signature) and unpack them.
+FROM ${TEMURIN_IMAGE} AS takpkgs
+ARG TAK_CORE_DEB
+ARG TAK_CORE_DEB_SHA256
+ARG TAK_DB_DEB
+ARG TAK_DB_DEB_SHA256
+ARG TAK_GPG_KEY
+ARG TAK_GPG_KEY_SHA256
+ARG TAK_GPG_FPR
+COPY verify-tak-deb.sh /pet/
+RUN --mount=type=bind,from=takfiles,target=/in \
+    bash /pet/verify-tak-deb.sh "/in/$TAK_CORE_DEB" "$TAK_CORE_DEB_SHA256" \
+        "/in/$TAK_GPG_KEY" "$TAK_GPG_KEY_SHA256" "$TAK_GPG_FPR" /out/core \
+ && bash /pet/verify-tak-deb.sh "/in/$TAK_DB_DEB" "$TAK_DB_DEB_SHA256" \
+        "/in/$TAK_GPG_KEY" "$TAK_GPG_KEY_SHA256" "$TAK_GPG_FPR" /out/db
+
+FROM ${TEMURIN_IMAGE}
+# TAK's own user and group (uid 1491, as the core package's install
+# script makes them); TAK Server runs as this user, not as root.
+RUN groupadd --system --gid 1491 tak \
+ && useradd --system --uid 1491 --gid tak --home-dir /opt/tak --no-create-home tak
+COPY --from=takpkgs --chown=tak:tak /out/core/opt/tak /opt/tak
+# The schema tool, from the database package, for the tak-schema container.
+COPY --from=takpkgs --chown=tak:tak /out/db/opt/tak/db-utils/SchemaManager.jar \
+     /opt/tak/db-utils/SchemaManager.jar
+COPY --chmod=755 takserver-start.sh /pet/takserver-start.sh
+# Where the volumes go (compose.yaml): TAK's certificates, its user file,
+# its logs. Made here, owned by tak, so new volumes start owned by tak.
+RUN mkdir -p /opt/tak/certs/files /opt/tak/state /opt/tak/logs /opt/tak/lib \
+ && chown tak:tak /opt/tak/certs/files /opt/tak/state /opt/tak/logs /opt/tak/lib
+
+USER tak
+WORKDIR /opt/tak
+EXPOSE 8089 8443
+ENTRYPOINT ["/pet/takserver-start.sh"]
+CMD ["server"]

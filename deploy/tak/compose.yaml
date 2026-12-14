@@ -1,0 +1,125 @@
+# PET: the tak group, TAK Server 5.8-RELEASE-92 and its database (D71-D76;
+# Handoff 2 Section 9). Run it through deploy/scripts/up.sh, which loads
+# deploy/hosts/<host>.env and the secrets file, checks the tak.gov files and
+# the package folder, and builds with no network. Only 8089 and 8443 are
+# published, and only on the host's publish address (its bind address; on
+# the Mac, Colima's VM's 127.0.0.1, forwarded by the kit's Lima rule to
+# the bind address only, D87, 1); the database's port stays on this
+# group's own network.
+name: pet-tak
+
+x-takserver-build: &takserver-build
+  context: .
+  dockerfile: Dockerfile.takserver
+  network: none
+  additional_contexts:
+    takfiles: ${PET_TAK_STAGE_DIR:?}
+  args:
+    TAK_CORE_DEB: ${PET_TAK_CORE_DEB:?}
+    TAK_CORE_DEB_SHA256: ${PET_TAK_CORE_DEB_SHA256:?}
+    TAK_DB_DEB: ${PET_TAK_DB_DEB:?}
+    TAK_DB_DEB_SHA256: ${PET_TAK_DB_DEB_SHA256:?}
+    TAK_GPG_KEY: ${PET_TAK_GPG_KEY:?}
+    TAK_GPG_KEY_SHA256: ${PET_TAK_GPG_KEY_SHA256:?}
+    TAK_GPG_FPR: ${PET_TAK_GPG_FPR:?}
+
+x-takserver-env: &takserver-env
+  PET_TAK_SERVER_CERT: ${PET_TAK_SERVER_CERT:?}
+  PET_TAK_DB_CONNECTIONS: ${PET_TAK_DB_CONNECTIONS:-32}
+  # Empty means TAK's own sizing from the memory it sees (setenv.sh).
+  CONFIG_MAX_HEAP: ${PET_TAK_CONFIG_HEAP_MB:-}
+  MESSAGING_MAX_HEAP: ${PET_TAK_MESSAGING_HEAP_MB:-}
+  API_MAX_HEAP: ${PET_TAK_API_HEAP_MB:-}
+
+services:
+  tak-db:
+    image: pet/tak-db:${PET_TAK_VERSION:?}-${PET_ARCH:?}
+    platform: ${PET_PLATFORM:?}
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile.tak-db
+      network: none
+      additional_contexts:
+        pkgs: ${PET_TAK_PKG_DIR:?}
+        takfiles: ${PET_TAK_STAGE_DIR:?}
+      args:
+        TAK_DB_DEB: ${PET_TAK_DB_DEB:?}
+        TAK_DB_DEB_SHA256: ${PET_TAK_DB_DEB_SHA256:?}
+        TAK_GPG_KEY: ${PET_TAK_GPG_KEY:?}
+        TAK_GPG_KEY_SHA256: ${PET_TAK_GPG_KEY_SHA256:?}
+        TAK_GPG_FPR: ${PET_TAK_GPG_FPR:?}
+    # PET's sizing for a demo with a few phones (TAK's own postgresql.conf
+    # has 2100 connections and 2560MB, for its 200-connection pools).
+    command: ["postgres", "-c", "max_connections=200",
+              "-c", "shared_buffers=${PET_TAK_DB_SHARED_BUFFERS:-512MB}"]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/tak_db_admin_password
+    secrets: [tak_db_password, tak_db_admin_password]
+    shm_size: 256m
+    volumes:
+      - tak-db-data:/var/lib/postgresql
+    healthcheck:
+      # TCP, so it passes only once the real server listens, after the
+      # first-start script (which runs with the socket only).
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "cot"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: ${PET_TAK_DB_START_PERIOD:-60s}
+    restart: unless-stopped
+
+  # TAK's schema tool, run once per start: the takserver image (Java
+  # 17.0.20+8 from the pinned Temurin image), as martiuser, over this
+  # group's network; it exits, and TAK Server starts only if it succeeded.
+  # The database image has no Java.
+  tak-schema:
+    image: pet/takserver:${PET_TAK_VERSION:?}-${PET_ARCH:?}
+    platform: ${PET_PLATFORM:?}
+    pull_policy: never
+    command: ["schema"]
+    environment: *takserver-env
+    secrets: [tak_db_password]
+    depends_on:
+      tak-db:
+        condition: service_healthy
+    restart: "no"
+
+  takserver:
+    image: pet/takserver:${PET_TAK_VERSION:?}-${PET_ARCH:?}
+    platform: ${PET_PLATFORM:?}
+    pull_policy: never
+    build: *takserver-build
+    command: ["server"]
+    environment: *takserver-env
+    secrets: [tak_db_password]
+    ports:
+      - "${PET_PUBLISH_ADDR:?}:${PET_TAK_STREAM_PORT:?}:8089"
+      - "${PET_PUBLISH_ADDR:?}:${PET_TAK_HTTPS_PORT:?}:8443"
+    volumes:
+      - tak-certs:/opt/tak/certs/files
+      - tak-state:/opt/tak/state
+      - tak-logs:/opt/tak/logs
+    depends_on:
+      tak-schema:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bash", "-c",
+             "exec 3<>/dev/tcp/127.0.0.1/8089 && exec 4<>/dev/tcp/127.0.0.1/8443"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: ${PET_TAK_START_PERIOD:-300s}
+    restart: unless-stopped
+
+secrets:
+  tak_db_password:
+    environment: PET_TAK_DB_PASSWORD
+  tak_db_admin_password:
+    environment: PET_TAK_DB_ADMIN_PASSWORD
+
+volumes:
+  tak-db-data:
+  tak-certs:
+  tak-state:
+  tak-logs:

@@ -1,0 +1,22 @@
+# Never in git (D71, 2-3; D72, 2). These live outside the repo; the
+# patterns are a second line of defence if a copy lands here by mistake.
+secrets.env
+*.key
+*.pem
+*.crt
+*.cer
+*.csr
+*.srl
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+takserver*.zip
+*.deb
+*.tar
+*.tar.gz
+*.tgz
+# Python never leaves its byte code in the repo (make_key_set.py imports
+# make_mac_usb.py).
+__pycache__/

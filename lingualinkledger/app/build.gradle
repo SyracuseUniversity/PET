@@ -9,11 +9,11 @@
 buildscript {
 
     ext.PLUGIN_VERSION = "1.0"
-    ext.ATAK_VERSION = "5.4.0"
+    ext.ATAK_VERSION = '5.8.0'
 
     def takdevVersion = '3.+'
 
-    ext.getValueFromPropertiesFile = { propFile, key ->
+    def getValueFromPropertiesFile = { propFile, key ->
         if(!propFile.isFile() || !propFile.canRead())
             return null
         def prop = new Properties()
@@ -59,13 +59,19 @@ buildscript {
         }
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:7.4.2'
-        if(isDevKitEnabled()) {
+        if (isDevKitEnabled()) {
             classpath "com.atakmap.gradle:atak-gradle-takdev:${takdevVersion}"
         } else {
             classpath files(takdevPlugin)
         }
     }
+}
+
+plugins {
+    id("com.android.application")
+}
+apply {
+    plugin("atak-takdev-plugin")
 }
 
 allprojects {
@@ -80,41 +86,39 @@ allprojects {
     }
 }
 
-apply plugin: 'com.android.application'
-apply plugin: 'atak-takdev-plugin'
+ 
+// The supportedFlavors list is an example configuration.  FMS variants can be added and defined via an 
+// ISO tricode (xyz is an example and not a real country code).   The ISO tricode can be found here
+// Please see the A-3 in https://en.wikipedia.org/wiki/List_of_ISO_3166_country_codes
 
 
 def supportedFlavors = 
 [
     [ name : 'civ', default: true ],
     [ name : 'mil' /** example: true **/],
-    [ name : 'aus' ],
-    [ name : 'nzl' ],
-    [ name : 'prt' ],
-    [ name : 'nor' ],
-    [ name : 'swe' ],
-    [ name : 'gbr' ],
-    [ name : 'can' ],
-    [ name : 'hun' ],
-    [ name : 'bel' ],
-    [ name : 'est' ],
-    [ name : 'ltu' ],
-    [ name : 'ukr' ],
-    [ name : 'pol' ],
-    [ name : 'nld' ],
-    [ name : 'esp' ],
-    [ name : 'aeronet' ],
-    [ name : 'gov' ],
-    [ name : 'natosof' ],
+    [ name : 'gov'],
+    [ name : 'xyz' ],
 ]
 
 android {
-    compileSdkVersion 33
-    buildToolsVersion "30.0.3"
+    compileSdk 36
+    namespace 'com.atakmap.android.lingualinkledger.plugin'
 
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    //kotlinOptions {
+    //    jvmTarget = JavaVersion.VERSION_17
+    //}
 
     // this is required and should not be removed otherwise the TAK 
-    // innersigning check will fail and the plugin will not load
+    // inner signing check will fail and the plugin will not load
     bundle {
         storeArchive {
             enable = false
@@ -129,13 +133,6 @@ android {
         }
     }
 
-
-    lintOptions {
-        checkReleaseBuilds true
-        // Or, if you prefer, you can continue to check for errors in release builds,
-        // but continue the build even when errors are found:
-        abortOnError true
-    }
 
     signingConfigs {
         debug {
@@ -196,8 +193,10 @@ android {
     }
 
     packagingOptions {
-        exclude 'META-INF/INDEX.LIST'
 
+        resources {
+            excludes += ['META-INF/INDEX.LIST']
+        }
 
         // Extract native libraries from the APK - required for plugin loading
         jniLibs.useLegacyPackaging true
@@ -230,7 +229,7 @@ android {
 
     defaultConfig {
         minSdkVersion 21
-        targetSdkVersion 33
+        targetSdkVersion 34
 
         def runTasks = gradle.startParameter.taskNames
         if(runTasks.toString().contains('bundle')) {
@@ -242,6 +241,10 @@ android {
                 abiFilters "armeabi-v7a", "arm64-v8a", "x86"
             }
         }
+    }
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
     }
 }
 
@@ -282,4 +285,134 @@ def getCommandFlavor() {
 
 dependencies {
     implementation fileTree(dir: 'libs', include: '*.jar')
+
+    // D51: ZXing core reads the batch QR codes. Packaged in the APK, so
+    // pinned to one exact version (strictly: no range, and no other version
+    // can be substituted). Apache License 2.0. The jar's SHA-256 is in
+    // docs\PET_Handoff_1_Plugin_and_ATAK_SDK.txt, Section 11A, V1.7.
+    implementation('com.google.zxing:core') {
+        version {
+            strictly '3.5.4'
+        }
+    }
+
+    // D50: JUnit for the unit tests that run on the PC. Test-only: it is on
+    // the unit-test classpaths, never the runtime classpath the APK is built from.
+    testImplementation 'junit:junit:4.13.2'
 }
+
+configurations.all {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'androidx.core' && !details.requested.name.contains('core-viewtree')) {
+            details.useVersion "1.17.0"
+        }
+        if (details.requested.group == 'androidx.lifecycle') {
+            details.useVersion "2.9.4" 
+        }
+        if (details.requested.group == 'androidx.fragment') {
+            details.useVersion "1.8.9"
+        }
+         if (details.requested.group == 'com.squareup.okhttp3') {
+            details.useVersion "4.11.0"
+        }
+        if (details.requested.group == 'com.squareup.okio') {
+            details.useVersion "3.2.0"
+        } 
+        if (requested.group == 'org.jetbrains.kotlinx' && requested.name == 'kotlinx-serialization-core') {
+            details.useVersion "1.7.3"
+        }
+    }   
+}           
+        
+configurations.implementation {
+       exclude group: 'androidx.core', module: 'core-ktx'
+       exclude group: 'androidx.core', module: 'core'
+       exclude group: 'androidx.fragment', module: 'fragment'
+       exclude group: 'androidx.lifecycle', module: 'lifecycle'
+       exclude group: 'androidx.lifecycle', module: 'lifecycle-process'
+       exclude group: 'com.squareup.okhttp3', module: 'okhttp'
+       exclude group: 'com.squareup.okio', module: 'okio' 
+       exclude group: 'org.jetbrains.kotlinx', module: 'kotlinx-serialization-core'
+
+}       
+
+////////////////////////////////////////////////////////////////////////////////
+//
+// D19 safeguard, layer 1 (D31): no build may contain a retired gateway host.
+// very-traceable.xyz and witec.io now point at servers the project does not
+// control (docs\PET_Handoff_Corrections_2026-10-06.txt, Sections 1.1 and 3.1).
+//
+// Every variant's preBuild depends on this task. Its state is untracked, so
+// it is never UP-TO-DATE and never FROM-CACHE, and it walks the source roots
+// when it runs, so it rescans every file on every build. Hostnames are matched
+// ignoring case, as UTF-8 and as UTF-16 (both byte orders).
+//
+////////////////////////////////////////////////////////////////////////////////
+
+def forbiddenHosts = ['very-traceable.xyz', 'witec.io']
+def appDir = projectDir
+
+// Layer 4 (A3a): GatewaySettings refuses these hosts by their SHA-256, so the
+// names stay out of app/src. Its unit test checks the hashes against this list.
+tasks.withType(Test).configureEach {
+    systemProperty 'pet.retiredHosts', forbiddenHosts.join(',')
+}
+// src/ plus the build-type roots set in sourceSets above (build-types/<type>)
+def gateRoots = [file('src'), file('build-types')]
+
+def checkForbiddenHosts = tasks.register('checkForbiddenHosts') {
+    group = 'verification'
+    description = 'Fails the build if any source file names a retired gateway host (D19).'
+    doNotTrackState('Security gate: must rescan the sources on every build')
+
+    doLast {
+        def hits = []
+        int scanned = 0
+        gateRoots.findAll { it.isDirectory() }.each { root ->
+            root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                scanned++
+                // ISO-8859-1 maps each byte to one char, so indexOf works on raw bytes
+                def text = new String(f.bytes, 'ISO-8859-1').toLowerCase(Locale.ROOT)
+                def rel = appDir.toPath().relativize(f.toPath()).toString()
+                forbiddenHosts.each { host ->
+                    def encodings = [
+                        'UTF-8'   : host,
+                        'UTF-16LE': host.collect { it + '\u0000' }.join(),
+                        'UTF-16BE': host.collect { '\u0000' + it }.join(),
+                    ]
+                    encodings.each { enc, pattern ->
+                        int i = text.indexOf(pattern)
+                        while (i >= 0) {
+                            def where = enc == 'UTF-8' ? ":${text.substring(0, i).count('\n') + 1}" : " (${enc})"
+                            hits << "  app\\${rel}${where}: ${host}"
+                            i = text.indexOf(pattern, i + 1)
+                        }
+                    }
+                }
+            }
+        }
+        if (hits) {
+            throw new GradleException("Retired gateway host found in the plugin sources (D19). " +
+                    "Nothing built from these sources may be installed:\n" + hits.join('\n'))
+        }
+        logger.lifecycle("checkForbiddenHosts: ${scanned} files scanned, none names ${forbiddenHosts.join(' or ')}")
+    }
+}
+
+tasks.named('preBuild') { dependsOn checkForbiddenHosts }
+
+// Excluding the gate (-x checkForbiddenHosts, or -x preBuild) is refused too:
+// a build that packages, assembles, bundles or installs an APK must run it.
+// Matched by whole name (assembleCivDebug, packageCivDebug, installCivDebug,
+// assemble, ...), so helpers such as installRequiredNdk do not count.
+def apkTaskName = ~/(assemble|bundle|install|package)(${supportedFlavors.collect { it.name.capitalize() }.join('|')})?(Debug|Release)?/
+gradle.taskGraph.whenReady { graph ->
+    def apkTasks = graph.allTasks.findAll {
+        it.project == project && it.name ==~ apkTaskName
+    }
+    if (apkTasks && !graph.hasTask(checkForbiddenHosts.get())) {
+        throw new GradleException("checkForbiddenHosts is not in this build, but ${apkTasks[0].path} " +
+                "would produce or install an APK. The D19 gate cannot be skipped.")
+    }
+}
+

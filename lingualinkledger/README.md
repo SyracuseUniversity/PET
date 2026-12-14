@@ -1,180 +1,172 @@
-# PET Plugin (ATAK-CIV)
+Lingua Link Ledger (PET plugin, with its gateway client)
 
-The PET plugin runs inside [ATAK-CIV](https://github.com/TAK-Product-Center/atak-civ) on Android. It lets field users package supply-chain evidence as ATAK data packages, fingerprint each package with a SHA-256 hash, and send it over TAK.
+This README is for working on the code: what the plugin does, how it talks
+to a PET gateway, the ports it uses, and how to build it.
 
-> This folder keeps the plugin's original repository name, `lingualinkledger`, and the code uses the name **Lingua Link Ledger** (package `com.atakmap.android.lingualinkledger`). See [Component names](../README.md#component-names).
 
-**Status:** prototype. The plugin hashes packages and stores the hash **on the device only**. It does not yet send hashes to the [blockchain backend](../witec-demo/README.md).
+_________________________________________________________________
+PURPOSE AND CAPABILITIES
 
----
+An ATAK plugin for PET (Provable Evidence Tracing, Dynamic Sustainability
+Lab, Syracuse University). It records seed-batch evidence on the phone, at
+four stages: Collecting, Cleaning, Stored and Planting. Each event starts
+with a photo of the batch's QR label, from which the plugin reads the
+batch ID (ZXing core), or the ID typed as printed on the label. It builds
+a package of the photos and a metadata.json (stage, batch, the phone's
+position by fixed rules, UTC time) and keeps its SHA-256. Cleaning, and
+Combine batches at Stored, merge several batches into a new one as one
+event; a stage table decides what each batch may take next. Saved batches
+and Look up batch show what the phone holds. Beside the capture flow are
+four tools: Create/Edit Data Package, Create Evidence Trace, Add Stage
+Event and Send Data Package (ATAK's own sending).
 
-## Features
+Once a gateway is set up (see THE GATEWAY CLIENT), each stage recorded
+after that is also sent to it as soon as it is saved: only its package's
+SHA-256, never the photos or the position. The gateway writes it to the
+PET_Contract smart contract. Every record also stays on the phone, in
+atak/tools/lingualinkledger.
 
-The plugin adds a **Lingua Link Ledger** button to the ATAK toolbar. It opens a pane with three controls:
+_________________________________________________________________
+STATUS
 
-| Control | What it does |
-|---|---|
-| **Create/Edit Data Package** | Opens a form for package name (required), description, author, and latitude/longitude (pre-filled from the current map center). Writes the metadata to a text file and builds an ATAK data package that contains it. |
-| **Send Data Package** | Lets you pick a data package (`.zip`) and computes its SHA-256 hash. Saves the hash to the device, shows it for 2 seconds, then opens ATAK's standard Send dialog. |
-| **?** | Help dialog. _Its text is out of date and will be updated._ |
+A debug-signed test build (version 1.0), with simulated test labels; not
+for real nursery records. With no gateway set up it sends nothing, and
+every record stays on the phone.
 
-### Files the plugin writes on the device
+_________________________________________________________________
+POINT OF CONTACTS
 
-All paths are relative to the ATAK data directory (usually `/sdcard/atak/`).
+None in this file. Questions and problems go to the repository's issue
+tracker.
 
-| Path | Contents |
-|---|---|
-| `tools/lingualinkledger/<package name>_metadata.txt` | Metadata entered in the form, plus a creation timestamp |
-| `tools/lingualinkledger/hashed_packages/<last 6 hash chars>.txt.zip.dtg.sha256` | The SHA-256 hash (hex) of a sent package, saved read-only |
-| `tools/datapackage/` | ATAK's default data package folder; the file picker starts here |
+_________________________________________________________________
+THE GATEWAY CLIENT
 
-The plugin requests the `MANAGE_EXTERNAL_STORAGE` permission so it can read and write these folders.
+  Settings (the Settings button in the title bar) show three values:
+    - the gateway's address: https:// and a host, with a port if needed,
+      and nothing else. Any other form, or a retired host, is refused.
+    - the gateway's certificate authority (one PEM certificate, a CA).
+    The address and the CA come from the host's ATAK connection package:
+    its .pref sets pet_gateway_address and pet_gateway_ca in ATAK's
+    default preferences, read on every call, so no restart is needed.
+    - this phone's key (pet_gateway_key: 16 to 128 letters and digits).
+    It is never in a connection package. Settings takes it from a photo of
+    the QR code the host's PC shows for this phone (tools\ShowPhoneKeyQr.java,
+    through tools\show_phone_key_qr.py), or typed. It is kept in ATAK's
+    private preferences, never shown, and the photo of the code is deleted
+    at once.
+  Empty by default: then nothing is sent and the records stay on the phone.
 
----
+  HTTPS trusts only that CA: not Android's own CAs, nor any a user has
+  added; the host name is still checked against the certificate. Writes
+  carry the phone's key in the X-PET-Key header. The calls:
+    GET  /health         Status's check: reachable or not, the chain's ID,
+                         its current run and how many records it holds
+    POST /create-record  each stage, once, straight after it is saved:
+                         {"fileHash": "0x" and the package's SHA-256}
+    GET  /get-record     before any second send of a record, since the
+                         contract takes the same fingerprint twice
+  Timeouts: 10 s to connect, 10 s to write, 30 s to read. The requests go
+  through ATAK's own OkHttp, which is not packaged in the APK.
 
-## Requirements
+  Only events saved since this phone's gateway address was set are sent;
+  another address starts the count again. The tools' records are never
+  sent. sends.json, beside ledger.json, keeps each event's last outcome:
+  sent (the record's number, the transaction, the chain's run, the host,
+  the time), not sent (why), or unknown (no clear answer, an HTTP 500
+  included), which is looked for on the chain before it is sent again.
+  Status shows the gateway's host and the last check, never the key, and
+  its Send unsent sends the rest in the order saved, checking the chain
+  first, and stops at the first that is not sent. If the gateway reports a
+  new run of its chain (a restarted local chain is empty), the records sent
+  before are marked as needing to be sent again. Saved batches shows each
+  event's state.
 
-| Requirement | Version / notes |
-|---|---|
-| ATAK-CIV SDK | **5.4.0** (see note below). [Releases](https://github.com/TAK-Product-Center/atak-civ/releases) |
-| Android Studio | A recent version |
-| JDK | 17 |
-| Gradle | 8.9 (pinned by the included wrapper) |
-| Android device | ATAK-CIV **5.4.0** installed, developer mode and USB debugging enabled |
+_________________________________________________________________
+PORTS REQUIRED
 
-> **Match the ATAK version.** The plugin is built for ATAK **5.4.0** (`ATAK_VERSION` in `app/build.gradle`), and ATAK loads only plugins built for its own version. Download the **5.4.0** SDK release, not the latest one, and install the ATAK APK from that same SDK on your device.
+  - Outbound HTTPS (TCP) to the gateway's address in Settings, and nothing
+    else. PET's hosts serve the gateway on port 5443. A phone on a USB
+    cable reaches a host's gateway with adb reverse tcp:5443 tcp:5443, as
+    https://127.0.0.1:5443.
+  - The plugin listens on no port.
+  - Send Data Package hands a file to ATAK's own Send, which uses ATAK's
+    connection to TAK Server (on PET's hosts, ports 8089 and 8443): that
+    connection is ATAK's, not the plugin's.
 
----
+_________________________________________________________________
+EQUIPMENT REQUIRED
 
-## Build and install
+An Android phone with a camera and GPS, running the SDK build of ATAK-CIV
+5.8 from the tak.gov developer kit (ATAK-CIV 5.8.0.6 needs Android 8.0 or
+newer; the plugin's own minimum is API 21). The Play Store ATAK does not
+load self-signed plugins. For sending: a PET gateway, its connection
+package and this phone's key.
 
-### 1. Set up the SDK and the device
+_________________________________________________________________
+EQUIPMENT SUPPORTED
 
-1. Download the ATAK-CIV **5.4.0** SDK zip from the [releases page](https://github.com/TAK-Product-Center/atak-civ/releases) and extract it. This README calls that folder `atak-civ-sdk/`.
-2. Copy the ATAK APK from the extracted folder to your Android device and install it.
-3. On the device, enable developer mode and USB debugging.
+Tested on a Samsung Galaxy S21+ (Android 15, ATAK-CIV 5.8.0.5) and in
+BlueStacks 5 (Android 11, and Android 9 64-bit, ATAK-CIV 5.8.0.6), in
+landscape. Not yet tested on a 4 GB phone such as the Galaxy A15.
 
-### 2. Put the repo in the right place
+_________________________________________________________________
+COMPILATION
 
-Clone the PET repository **as the `plugins` folder** inside the SDK:
+  - The ATAK-CIV 5.8 SDK unpacked, and this folder exactly two levels
+    below its root (<SDK>\<any folder>\lingualinkledger): app\build.gradle
+    finds the build tool at ..\..\atak-gradle-takdev.jar.
+  - JDK 21: set JAVA_HOME to it in the build shell. If gradle.properties
+    names a JDK (org.gradle.java.home), point it at yours or remove it.
+  - local.properties (not in git): sdk.dir=<the Android SDK>.
 
-```bash
-git clone https://github.com/SyracuseUniversity/PET.git atak-civ-sdk/plugins
-```
+      gradlew.bat assembleCivDebug        the plugin APK, in
+                                          app\build\outputs\apk\civ\debug\
+      gradlew.bat testCivDebugUnitTest    the unit tests (JUnit, on the PC)
 
-```
-atak-civ-sdk/
-├── atak-gradle-takdev.jar
-└── plugins/                  ← the PET repository
-    ├── lingualinkledger/     ← open this folder in Android Studio
-    └── witec-demo/
-```
+  Every build first runs checkForbiddenHosts, which fails if any source
+  names a retired gateway host. Before every install:
 
-**Why this location:** the build needs `atak-gradle-takdev.jar`, which ships with the SDK. `app/build.gradle` looks for it two folders above `lingualinkledger/`. Cloning PET as `plugins/` puts the plugin at `atak-civ-sdk/plugins/lingualinkledger`, the same path as the original setup, so the jar is found there.
+      python -I tools\preinstall_scan.py <apk>     retired hosts, inside
+                                                   the unpacked APK
+      python -I tools\api_level_check.py <apk>     no Android API newer
+                                                   than the APK's minSdk
 
-### 3. Generate signing keys
+  tools\show_phone_key_qr.py <phone> shows that phone's gateway key as a
+  QR code on the PC's screen only (read from the host's secrets file,
+  never printed or saved). tools\make_release.py makes the earlier App v1
+  release folders and refuses any branch but master, so it does not
+  release this build. Each tool has a --self-test.
 
-ATAK only loads signed plugins. Generate a debug and a release keystore by running these commands in your terminal from the plugin folder (`lingualinkledger/`):
+_________________________________________________________________
+DEVELOPER NOTES
 
-```bash
-keytool -genkeypair -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -keystore debug.keystore -alias androiddebugkey -keypass android -storepass android -keyalg RSA
-
-keytool -genkeypair -dname "CN=Android Release,O=Android,C=US" -validity 9999 -keystore release.keystore -alias androidreleasekey -keypass android -storepass android -keyalg RSA
-```
-
-### 4. Create `local.properties`
-
-Create `lingualinkledger/local.properties` (already ignored by git):
-
-```properties
-# the sdk.dir should be automatically assigned to the path of your Android Studio SDK
-sdk.dir=<ANDROID_SDK_PATH>
-
-takDebugKeyFile=<ABSOLUTE_PLUGIN_PATH>\\debug.keystore
-takDebugKeyFilePassword=android
-takDebugKeyAlias=androiddebugkey
-takDebugKeyPassword=android
-
-takReleaseKeyFile=<ABSOLUTE_PLUGIN_PATH>\\release.keystore
-takReleaseKeyFilePassword=android
-takReleaseKeyAlias=androidreleasekey
-takReleaseKeyPassword=android
-```
-
-On Windows, escape backslashes in paths (`C:\\Users\\...`) or use forward slashes.
-
-### 5. Configure Android Studio
-
-1. Open `atak-civ-sdk/plugins/lingualinkledger/` (the folder containing `settings.gradle`).
-2. Go to **File → Project Structure**, and under **Project** change the Gradle version to **8.9**.
-3. Set the Gradle JDK to **Java 17** (Java 17 works at the time of writing): press **Shift** twice, search for "Gradle JDK", and select 17.
-4. Click the dropdown next to the **Run** button → **Edit Configurations**, and under **Launch Options** set **Launch** to **Nothing**, then apply. The plugin has no app screen of its own; Android Studio installs it and ATAK loads it.
-5. In the left-hand **Build Variants** panel, make sure the active build variant is **civDebug**.
-
-### 6. Build, install, and load
-
-1. Connect the device and click **Run**. Android Studio builds and installs the plugin APK.
-2. In ATAK, open the **Plugins** tool, find **Lingua Link Ledger**, and load it.
-3. The **Lingua Link Ledger** button appears in the ATAK toolbar.
-
-<!-- TODO: Confirm step 2 wording against ATAK 5.4.0 UI. -->
-
-The built APK is written to `app/build/outputs/apk/` and named `ATAK-Plugin-lingualinkledger-1.0-...-5.4.0-...apk`. (Gradle takes `lingualinkledger` from the folder name.)
-
----
-
-## Build variants
-
-`app/build.gradle` defines product flavors for many TAK distributions (`civ`, `mil`, `gov`, and several national variants). **Use `civ`**, which is the default and the only one that works with the public ATAK-CIV SDK. The other flavors, and the `.gitlab-ci.yml` file, come from the TAK plugin template and require access to TAK's private build infrastructure.
-
-| Variant | Use |
-|---|---|
-| `civDebug` | Local development |
-| `civRelease` | Minified (ProGuard) release build, signed with your release key |
-
----
-
-## Project structure
-
-```
-lingualinkledger/
-├── app/
-│   ├── build.gradle                  Plugin build config (versions, flavors, signing)
-│   ├── proguard-gradle.txt           ProGuard rules for release builds
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml   Permissions and ATAK plugin discovery entry
-│       │   ├── assets/plugin.xml     Registers the plugin class with ATAK
-│       │   ├── java/com/atakmap/android/lingualinkledger/plugin/
-│       │   │   ├── LinguaLinkLedger.java     All plugin logic (UI, packaging, hashing, send)
-│       │   │   └── PluginNativeLoader.java   TAK template native-library loader (currently unused)
-│       │   └── res/                  Layouts, drawables, strings, styles
-│       ├── gov/                      Resources for the gov flavor (template)
-│       └── test/                     Unit tests (placeholder only)
-├── build.gradle, settings.gradle, gradle.properties
-└── gradlew, gradlew.bat, gradle/     Gradle wrapper (8.9)
-```
-
-**Entry point:** ATAK reads `assets/plugin.xml` and instantiates `LinguaLinkLedger`, which implements `gov.tak.api.plugin.IPlugin`. `onStart()` adds the toolbar button, and tapping it calls `showPane()`.
-
----
-
-## Testing
-
-There are no meaningful automated tests yet. `ExampleTest.java` is a template placeholder. Test manually on a device: create a package, send it, and confirm the hash file appears under `tools/lingualinkledger/hashed_packages/`.
-
----
-
-## Troubleshooting
-
-- **ATAK APK won't install:** you may not be able to install it if a different TAK version was installed before. Try removing any TAK-related folders and files from the device, then install again.
-- **After installing ATAK:** grant all permissions, then manually go to Android **Settings** and allow ATAK to access location **all the time**.
-- **Gradle can't find `atak-takdev-plugin`:** the build can't locate `atak-gradle-takdev.jar`. Check the repo location ([step 2](#2-put-the-repo-in-the-right-place)).
-- **Plugin installs but doesn't appear in ATAK:** check that the ATAK version on the device matches the SDK version the plugin was built against.
-- More setup help: [LearnATAK: Android Studio setup](https://toyon.github.io/LearnATAK/docs/setup/android_studio_setup/) (third-party guide).
-
----
-
-## Roadmap
-
-- Record package hashes on-chain through the [blockchain backend](../witec-demo/README.md). Planned, not yet implemented.
+  Code: app\src\main\java\com\atakmap\android\lingualinkledger\plugin\
+    LinguaLinkLedger   the plugin and its main screen
+    RecordStage        the four stage buttons and the merges
+    StageRules         the stage table (the scope's assumptions, in one
+                       place for the nursery walkthrough)
+    Ledger, LedgerStore, LedgerRebuild, EventPackage, AtomicFile
+                       the records: ledger.json saved whole by rename;
+                       each package self-describing, so a damaged ledger
+                       is rebuilt from the packages
+    LabelReader        the PET1 label format (provisional)
+    PositionPolicy, AtakPosition
+                       the GPS rules; never 0,0 or the map's centre
+    ToolRecords, ToolFlows
+                       the tools' records and screens
+    BatchView, SavedBatches, LookUpBatch
+                       what the phone holds
+    GatewaySettings, GatewayPrefs, GatewaySettingsDialog, GatewayKeyQr,
+    GatewayTls         the gateway's settings, the key and HTTPS
+    GatewayStatus, GatewayHealth
+                       Status and its health check
+    Sender, SendFlow, SendLog, SendStore, SendOutcome, SendText,
+    RecordAnswer, GatewayLink
+                       the sending, its log and what the app says
+    BlockchainService  the HTTPS requests to the gateway
+  Plain-Java classes are tested on the PC (app\src\test); Android and ATAK
+  code is checked on the phone. Dialogs are AlertDialogs against ATAK's
+  activity with scrolling content (PetDialogs), and pickers are ATAK's
+  PluginSpinner; a plugin-context Spinner crashed ATAK. The test labels
+  are in docs\test-qr\, one level above this folder.

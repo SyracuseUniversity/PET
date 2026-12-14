@@ -1,0 +1,65 @@
+# check=skip=FromPlatformFlagConstDisallowed
+# (The build stage is amd64 on purpose: see it, below.)
+# PET: the chain image (B2; D70-D72, D79; Handoff 2 Section 9, B2 IN
+# CONTAINERS): Hardhat 2.29.1's node, with PET_Contract compiled and its
+# smoke test passed while the image is built. The build context is
+# witec-demo-main; solc comes from the folder fetched once on this PC
+# (build context "solc", deploy/README.txt). Built on this PC only, for
+# amd64 and arm64, and carried to the hosts as image files (S7).
+ARG NODE_IMAGE=node@sha256:43b9ba1142b8dcf33fa8f922ca1be85714adc444e0586c7cf7726daaeabc1bea
+ARG SOLC=solc-linux-amd64-v0.8.28+commit.7893614a
+ARG SOLC_SHA256=9a0fb7e0db2c0641dbae1c5cc645dc686820c83af516226abb1c0a2f76636f25
+ARG SOLC_LIST_SHA256=b44c1d0e598ed0bcbf4ee49c86c5ae85b63718c1591689b02d12d7a11d45a2ac
+
+# The lean npm set (D70, 2) for the image's own architecture: npm ci from
+# the committed lock (each package checked by its sha512), no install
+# scripts. The only step that uses the network: registry.npmjs.org.
+FROM ${NODE_IMAGE} AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts --no-audit --no-fund
+
+# Compile and test on amd64, the only Linux platform Solidity builds a
+# native solc for. solc and its list.json are checked by SHA-256 and put
+# in Hardhat's compiler cache, so Hardhat downloads no compiler; the
+# compile and the smoke test then run with no network.
+FROM --platform=linux/amd64 ${NODE_IMAGE} AS build
+ARG SOLC
+ARG SOLC_SHA256
+ARG SOLC_LIST_SHA256
+ENV CI=true HARDHAT_DISABLE_TELEMETRY_PROMPT=true
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts --no-audit --no-fund
+RUN --mount=type=bind,from=solc,target=/in \
+    set -eu; \
+    echo "$SOLC_SHA256  /in/$SOLC" | sha256sum -c -; \
+    echo "$SOLC_LIST_SHA256  /in/list.json" | sha256sum -c -; \
+    d=/root/.cache/hardhat-nodejs/compilers-v2/linux-amd64; \
+    mkdir -p "$d"; \
+    cp /in/list.json "$d/list.json"; \
+    install -m 755 "/in/$SOLC" "$d/$SOLC"; \
+    "$d/$SOLC" --version
+COPY hardhat.config.js ./
+COPY contracts contracts
+COPY scripts scripts
+COPY test test
+RUN --network=none npx hardhat compile && npx hardhat test --no-compile
+
+FROM ${NODE_IMAGE}
+ENV CI=true HARDHAT_DISABLE_TELEMETRY_PROMPT=true
+WORKDIR /app
+COPY --from=deps /app/node_modules node_modules
+COPY package.json package-lock.json hardhat.config.js ./
+COPY contracts contracts
+COPY scripts scripts
+COPY test test
+COPY --from=build /app/artifacts artifacts
+COPY --from=build /app/cache cache
+# The state volume, where scripts/deploy.js writes the contract's address.
+RUN mkdir -p /pet/state && chown node:node /pet/state
+USER node
+EXPOSE 8545
+CMD ["npx", "hardhat", "node", "--hostname", "0.0.0.0", "--port", "8545"]

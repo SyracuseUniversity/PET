@@ -1,0 +1,16 @@
+# Every base image PET's containers build on (D72, 3), pinned by the digest
+# of its multi-architecture index (amd64 and arm64). Each was published at
+# least two weeks before it was chosen, unless an exception is noted.
+# The Dockerfiles use exactly these. One image per line:
+#   <name:tag> <index digest> <pushed> <used by> [<note>]
+node:24.22.1-trixie-slim sha256:43b9ba1142b8dcf33fa8f922ca1be85714adc444e0586c7cf7726daaeabc1bea 2026-10-21 ledger/chain D70-1-exception
+python:3.14.7-slim-trixie sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d 2026-09-25 ledger/gateway
+# Both pulled by digest on this PC for amd64 and arm64 and checked, 25 Oct
+# (S1 step C); node's binary matched nodejs.org's signed release on both
+# (step D). docs\PET_Handoff_Corrections_2026-10-06.txt, 3.12.
+eclipse-temurin:17.0.20_8-jdk-jammy sha256:51d32af96fb8a13ffbc96c719d7b05447a04ca69f314627d64050a64ecd13057 2026-09-18 tak/takserver,tak/db(java)
+postgres:18.4-bookworm sha256:882236b897e39051d2368c5ccc6cda944904723506b2dfc97f2a8f5bc9afa382 2026-08-05 tak/db 18.6-for-the-pilot
+# The TAK bases for route (b), PET's own two containers from tak.gov's two
+# signed packages (D75, 1 and 2; Corrections 3.13): the database image
+# copies its Java from the Temurin image. No exception for PostgreSQL
+# 18.6 (21 Oct); it is the version for the pilot.

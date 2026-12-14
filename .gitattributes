@@ -1,0 +1,27 @@
+# Line-ending rules for the PET repo (Handoff 1, Section 14).
+# The index stores LF. Shell scripts and gradlew must stay LF so they run on
+# Linux, WSL and Git Bash; Windows batch files stay CRLF for cmd.exe.
+* text=auto
+*.sh text eol=lf
+gradlew text eol=lf
+# deploy\ is read inside Linux (WSL's Ubuntu, the Pi, the Mac's Colima VM):
+# its settings files, Dockerfiles and compose files stay LF too (D72).
+deploy/** text eol=lf
+# witec-demo-main is built inside Linux too (the chain image, B2), and solc
+# puts each source's hash in the bytecode: LF in every checkout, so every
+# clone compiles to the same bytecode.
+witec-demo-main/** text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.pdf binary
+# The dashboard's libraries (B1): byte for byte as in their npm tarballs,
+# so their SHA256SUMS holds in every checkout, whatever the rule above for
+# witec-demo-main; fonts are never line-ending converted anywhere.
+witec-demo-main/gateway/static/vendor/** -text
+*.woff binary
+*.woff2 binary
+# D115: the Windows kit's batch and PowerShell files are CRLF, for cmd.exe
+# and Windows PowerShell; its Linux side (deploy/winkit/linux) stays LF.
+deploy/winkit/*.cmd text eol=crlf
+deploy/winkit/*.ps1 text eol=crlf

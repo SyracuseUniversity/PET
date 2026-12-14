@@ -1,0 +1,58 @@
+# PET: TAK Server 5.8-RELEASE-92's database (D74-D76; Handoff 2 Section 9).
+# Built by deploy/scripts/up.sh with no network: the base images are the
+# pinned ones already on the host, the packages come from the folder that
+# fetch-packages.sh filled once (build context "pkgs"), and TAK's database
+# package from the host's own tak.gov download (build context "takfiles").
+ARG TEMURIN_IMAGE=eclipse-temurin@sha256:51d32af96fb8a13ffbc96c719d7b05447a04ca69f314627d64050a64ecd13057
+ARG POSTGRES_IMAGE=postgres@sha256:882236b897e39051d2368c5ccc6cda944904723506b2dfc97f2a8f5bc9afa382
+
+# Check tak.gov's database package (SHA-256, key, signature) and unpack it.
+# This stage only needs gpgv, ar and dpkg-deb, which the Temurin image has.
+FROM ${TEMURIN_IMAGE} AS takdb
+ARG TAK_DB_DEB
+ARG TAK_DB_DEB_SHA256
+ARG TAK_GPG_KEY
+ARG TAK_GPG_KEY_SHA256
+ARG TAK_GPG_FPR
+COPY verify-tak-deb.sh /pet/
+RUN --mount=type=bind,from=takfiles,target=/in \
+    bash /pet/verify-tak-deb.sh "/in/$TAK_DB_DEB" "$TAK_DB_DEB_SHA256" \
+        "/in/$TAK_GPG_KEY" "$TAK_GPG_KEY_SHA256" "$TAK_GPG_FPR" /out
+
+FROM ${POSTGRES_IMAGE}
+ARG TARGETARCH
+
+# D76, 5: SWITCH OFF THE IMAGE'S OWN APT SOURCES BEFORE ANY APT COMMAND.
+# The postgres image ships two: debian.sources (deb.debian.org, and
+# deb.debian.org's security archive) and pgdg.list (apt.postgresql.org).
+# Both are deleted, and the build stops if any other source is left.
+RUN rm -f /etc/apt/sources.list.d/debian.sources \
+          /etc/apt/sources.list.d/pgdg.list \
+ && if [ -s /etc/apt/sources.list ] \
+       || [ -n "$(ls -A /etc/apt/sources.list.d)" ]; then \
+        echo "an apt source is still configured" >&2; exit 1; \
+    fi
+# The only sources from here on: the local copy of Debian's snapshot
+# 20261010T000000Z and of pgdg's archive, mounted at /pkgs below.
+COPY apt/pet.sources /etc/apt/sources.list.d/pet.sources
+COPY apt/pet.pref /etc/apt/preferences.d/pet
+COPY apt/pet.conf /etc/apt/apt.conf.d/90pet
+COPY packages-tak-db.list check-packages.sh /pet/
+
+# Install exactly the approved list for this architecture (D75, 4; D76),
+# then check that nothing else changed. The local sources are removed
+# again, so the finished image has no apt source at all.
+RUN --mount=type=bind,from=pkgs,target=/pkgs \
+    set -eu; \
+    dpkg-query -W -f='${db:Status-Abbrev}|${Package}:${Architecture} ${Version}\n' \
+        | awk -F'|' '$1 ~ /^ii/ {print $2}' > /pet/before; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        $(awk -F'\t' -v a="$TARGETARCH" '!/^#/ && $1 == a {print $4 "=" $5}' \
+            /pet/packages-tak-db.list); \
+    sh /pet/check-packages.sh "$TARGETARCH" /pet/packages-tak-db.list /pet/before; \
+    rm -rf /var/lib/apt/lists/* /etc/apt/sources.list.d/pet.sources /pet/before
+
+# TAK's setup.sql, from the checked package, and PET's first-start script.
+COPY --from=takdb /out/opt/tak/db-utils/setup.sql /opt/tak/db-utils/setup.sql
+COPY --chmod=755 tak-db-init.sh /docker-entrypoint-initdb.d/10-tak.sh

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PET (D100; Corrections 3.42, 3.43): an online map source for ATAK.
+     USGS The National Map (NAIP, USDA), public domain; cached to z16. -->
+<customMapSource>
+    <name>USGS Imagery</name>
+    <minZoom>0</minZoom>
+    <maxZoom>16</maxZoom>
+    <tileType>jpg</tileType>
+    <tileUpdate>false</tileUpdate>
+    <url>https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{$z}/{$y}/{$x}</url>
+    <backgroundColor>#000000</backgroundColor>
+</customMapSource>

@@ -1,1 +1,20 @@
+# D102, 3: Dominick's zip, built by deploy/mackit/make_dominick_zip.py at
+# the repo's root; never tracked.
+/Dominick.zip
+/Dominick.zip.part
+# D110, D111: the teammates' package, built by deploy/mackit/make_package_zip.py
+# at the repo's root; never tracked.
+/Mac+Android_Bluestack.zip
+/Mac+Android_Bluestack.zip.part
+# D115, 0: the user's own release folder; never tracked. The brackets are
+# escaped, since gitignore reads [PET] as a character class.
+/\[PET\]\ -\ Releases/
+# D115, 2: the Windows package, built by deploy/winkit/make_windows_zip.py
+# at the repo's root; never tracked.
+/Windows+Android_Bluestack.zip
+/Windows+Android_Bluestack.zip.part
+# D116: TAK Server 5.8-RELEASE-92's core and database packages, zipped for
+# one teammate (tak.gov's files: never tracked).
+/TAK-Server-5.8-RELEASE-92-core-and-database.zip
+/TAK-Server-5.8-RELEASE-92-core-and-database.zip.part
 .DS_Store

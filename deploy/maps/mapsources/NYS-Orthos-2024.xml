@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PET (D100; Corrections 3.42, 3.43): an online map source for ATAK.
+     NYS ITS Geospatial Services, spring 2024, about 12 inch; available at no cost, as is. -->
+<customMapSource>
+    <name>NYS Orthos 2024 (Saratoga)</name>
+    <minZoom>0</minZoom>
+    <maxZoom>19</maxZoom>
+    <tileType>jpg</tileType>
+    <tileUpdate>false</tileUpdate>
+    <url>https://orthos.its.ny.gov/arcgis/rest/services/wms/2024/MapServer/tile/{$z}/{$y}/{$x}</url>
+    <backgroundColor>#000000</backgroundColor>
+</customMapSource>

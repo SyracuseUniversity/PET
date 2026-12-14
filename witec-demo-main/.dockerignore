@@ -1,0 +1,13 @@
+# PET (B2): kept out of the chain image's build context
+# (deploy/ledger/Dockerfile.chain copies only what it names).
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+cache/
+artifacts/
+deployment.json
+gateway/
+# PET (D92, 2): the reference draft of contract v2, never built or used.
+contracts-reference/

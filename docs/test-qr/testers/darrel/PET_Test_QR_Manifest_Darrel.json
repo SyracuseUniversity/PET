@@ -1,0 +1,173 @@
+{
+  "title": "PET simulated test QR codes for Darrel",
+  "status": "SIMULATED - NOT FOR NURSERY USE",
+  "format": "PET1|id=<ID>|species=<species>|test=1, as in docs/test-qr/README.txt (v1.1)",
+  "person": "Darrel",
+  "species": "Black cherry",
+  "expect_values": "accept: read and accepted; refuse: read, refused for 'reason' (the label reader's code); no_code: no QR code can be read (type the ID); several_codes: 'codes_found' codes in one photo, refused",
+  "generator": "generator/MakeTesterQr.java, ZXing core 3.5.4, error correction M",
+  "codes": [
+    {
+      "ref": "SAR-TEST-DAR-0001",
+      "kind": "damaged",
+      "file": "png/SAR-TEST-DAR-0001_damaged.png",
+      "file_bare": "png_bare/SAR-TEST-DAR-0001_damaged.png",
+      "payload": "PET1|id=SAR-TEST-DAR-0001|species=Black cherry|test=1",
+      "expect": "no_code",
+      "batch_id": "SAR-TEST-DAR-0001",
+      "title": "Collection batch 1 (BlueStacks) - damaged label, type the ID",
+      "use": "typed in lower case on BlueStacks"
+    },
+    {
+      "ref": "SAR-TEST-DAR-0002",
+      "kind": "label",
+      "file": "png/SAR-TEST-DAR-0002.png",
+      "file_bare": "png_bare/SAR-TEST-DAR-0002.png",
+      "payload": "PET1|id=SAR-TEST-DAR-0002|species=Black cherry|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-DAR-0002",
+      "test": true,
+      "species": "Black cherry",
+      "title": "Collection batch 2 - Black cherry",
+      "use": "S21+: parent, scanned twice (refused); Look up closed"
+    },
+    {
+      "ref": "SAR-TEST-DAR-0003",
+      "kind": "label",
+      "file": "png/SAR-TEST-DAR-0003.png",
+      "file_bare": "png_bare/SAR-TEST-DAR-0003.png",
+      "payload": "PET1|id=SAR-TEST-DAR-0003|species=Black cherry|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-DAR-0003",
+      "test": true,
+      "species": "Black cherry",
+      "title": "Collection batch 3 - Black cherry",
+      "use": "S21+: parent; refused as the new label"
+    },
+    {
+      "ref": "SAR-TEST-DAR-0004",
+      "kind": "label",
+      "file": "png/SAR-TEST-DAR-0004.png",
+      "file_bare": "png_bare/SAR-TEST-DAR-0004.png",
+      "payload": "PET1|id=SAR-TEST-DAR-0004|species=Black cherry|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-DAR-0004",
+      "test": true,
+      "species": "Black cherry",
+      "title": "Collection batch 4 - Black cherry",
+      "use": "S21+: Stored before cleaning (refused); cleaned alone"
+    },
+    {
+      "ref": "SAR-TEST-DAR-0005",
+      "kind": "label",
+      "file": "png/SAR-TEST-DAR-0005.png",
+      "file_bare": "png_bare/SAR-TEST-DAR-0005.png",
+      "payload": "PET1|id=SAR-TEST-DAR-0005|species=Black cherry|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-DAR-0005",
+      "test": true,
+      "species": "Black cherry",
+      "title": "Combined batch (from 2 and 3) - Black cherry",
+      "use": "S21+: Stored; Look up when open"
+    },
+    {
+      "ref": "SAR-TEST-DAR-0006",
+      "kind": "label",
+      "file": "png/SAR-TEST-DAR-0006.png",
+      "file_bare": "png_bare/SAR-TEST-DAR-0006.png",
+      "payload": "PET1|id=SAR-TEST-DAR-0006|species=Black cherry|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-DAR-0006",
+      "test": true,
+      "species": "Black cherry",
+      "title": "Cleaned batch (from 4) - Black cherry",
+      "use": "S21+: Combine batches with one batch"
+    },
+    {
+      "ref": "SAR-TEST-DAR-0007",
+      "kind": "label",
+      "file": "png/SAR-TEST-DAR-0007.png",
+      "file_bare": "png_bare/SAR-TEST-DAR-0007.png",
+      "payload": "PET1|id=SAR-TEST-DAR-0007|species=Black cherry|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-DAR-0007",
+      "test": true,
+      "species": "Black cherry",
+      "title": "Combined at Stored (from 6 alone) - Black cherry",
+      "use": "S21+: Planting; closed refusal"
+    },
+    {
+      "ref": "SAR-TEST-DAR-0008",
+      "kind": "label",
+      "file": "png/SAR-TEST-DAR-0008.png",
+      "file_bare": "png_bare/SAR-TEST-DAR-0008.png",
+      "payload": "PET1|id=SAR-TEST-DAR-0008|species=Black cherry|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-DAR-0008",
+      "test": true,
+      "species": "Black cherry",
+      "title": "Spare - Black cherry",
+      "use": "spare"
+    },
+    {
+      "ref": "SAR-TEST-DAR-0009",
+      "kind": "label",
+      "file": "png/SAR-TEST-DAR-0009.png",
+      "file_bare": "png_bare/SAR-TEST-DAR-0009.png",
+      "payload": "PET1|id=SAR-TEST-DAR-0009|species=Black cherry|test=1",
+      "expect": "accept",
+      "batch_id": "SAR-TEST-DAR-0009",
+      "test": true,
+      "species": "Black cherry",
+      "title": "Spare - Black cherry",
+      "use": "spare"
+    },
+    {
+      "ref": "DAR-E1",
+      "kind": "multi",
+      "file": "png/DAR-E1_two_codes.png",
+      "file_bare": "png_bare/DAR-E1_two_codes.png",
+      "payloads": [
+        "PET1|id=SAR-TEST-DAR-0091|species=Black cherry|test=1",
+        "PET1|id=SAR-TEST-DAR-0092|species=Black cherry|test=1"
+      ],
+      "expect": "several_codes",
+      "codes_found": 2,
+      "title": "Two codes in one photo",
+      "use": "two codes in one photo"
+    },
+    {
+      "ref": "DAR-E2",
+      "kind": "edge",
+      "file": "png/DAR-E2_not_pet.png",
+      "file_bare": "png_bare/DAR-E2_not_pet.png",
+      "payload": "PET1",
+      "expect": "refuse",
+      "reason": "not_pet_label",
+      "title": "Not a PET label",
+      "use": "not a PET label"
+    },
+    {
+      "ref": "DAR-E3",
+      "kind": "edge",
+      "file": "png/DAR-E3_invalid_id.png",
+      "file_bare": "png_bare/DAR-E3_invalid_id.png",
+      "payload": "PET1|id=-SAR-TEST-DAR-0093|species=Black cherry|test=1",
+      "expect": "refuse",
+      "reason": "invalid_id",
+      "title": "Invalid batch ID",
+      "use": "invalid ID"
+    },
+    {
+      "ref": "DAR-E4",
+      "kind": "edge",
+      "file": "png/DAR-E4_version.png",
+      "file_bare": "png_bare/DAR-E4_version.png",
+      "payload": "PET01|id=SAR-TEST-DAR-0094|species=Black cherry|test=1",
+      "expect": "refuse",
+      "reason": "unsupported_version",
+      "title": "Unsupported label version",
+      "use": "unsupported version"
+    }
+  ]
+}

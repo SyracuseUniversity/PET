@@ -1,0 +1,11 @@
+# PET (D119): no Docker build context may carry the releases (every zip in
+# them holds key set 1, and tak.gov's files) or any zip. The builds' own
+# contexts (deploy/tak, witec-demo-main, witec-demo-main/gateway) hold
+# neither; this file covers a build from the repository's root. "?" stands
+# for the brackets of "[PET] - Releases", which a pattern reads as a set.
+?PET? - Releases
+?PET? - Releases/**
+**/*.zip
+**/*.zip.part
+.git
+docs

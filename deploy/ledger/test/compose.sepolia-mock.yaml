@@ -1,0 +1,22 @@
+# PET (D100; Corrections 3.44): the TEST override for hosts/sepolia-mock.env
+# only (test-sepolia-mock.sh). The gateway joins the test's own network,
+# where the mock answers as Sepolia, and Sepolia's two access point names
+# point at the mock (172.31.250.10) inside its container; any other name
+# fails to resolve (dns: 127.0.0.1), and it trusts only the test's own CA,
+# so it cannot reach the real Alchemy or PublicNode.
+networks:
+  default:
+    name: pet-sepmock
+    external: true
+
+services:
+  gateway-sepolia:
+    extra_hosts:
+      - "eth-sepolia.g.alchemy.com:172.31.250.10"
+      - "ethereum-sepolia-rpc.publicnode.com:172.31.250.10"
+    dns:
+      - 127.0.0.1
+    environment:
+      REQUESTS_CA_BUNDLE: /test/mock-ca.pem
+    volumes:
+      - ${PET_TEST_DIR:?}/ca/ca.pem:/test/mock-ca.pem:ro

@@ -90,7 +90,13 @@
 ######################################################################
 
 ######################################################################
-## below you can add any rules specific to your plugin limited to 
+## below you can add any rules specific to your plugin limited to
 ## dontwarn and keep directives
 ######################################################################
+
+# D51: ZXing core 3.5.4 (com.google.zxing), which reads the batch QR codes.
+# It uses no reflection, so R8 could shrink it safely, but release builds
+# keep it whole and unrenamed so they decode exactly as debug builds do.
+# No -dontwarn: every platform class it uses exists on Android.
+-keep class com.google.zxing.** { *; }
 

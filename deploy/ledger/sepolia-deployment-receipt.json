@@ -1,0 +1,15 @@
+{
+ "note": "D106: the deploy's receipt, read from Sepolia through PublicNode on 10 Nov 2026, beside its record (sepolia-deployment.json, as deploy_sepolia.py wrote it)",
+ "deployTransaction": "0x95715e0ae94006bfd784e25575d0eed21d2934a079df8ff35bea3912afff502d",
+ "status": 1,
+ "deployBlock": 12107521,
+ "address": "0x02F93E43aaaB462723cc1d4D2E064B32E80F62D8",
+ "gasUsed": 13113363,
+ "gasEstimated": 13218605,
+ "gasLimitSent": 16523256,
+ "effectiveGasPriceWei": 69,
+ "maxFeePerGasWei": 88,
+ "maxPriorityFeePerGasWei": 50,
+ "costWei": 904822047,
+ "costEth": "0.000000000904822047"
+}

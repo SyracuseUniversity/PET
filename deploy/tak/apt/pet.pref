@@ -1,0 +1,9 @@
+# PET (D75, 4): from pgdg's archive, only the two PostGIS packages, at the
+# approved version; everything else comes from Debian's snapshot.
+Package: postgresql-18-postgis-3 postgresql-18-postgis-3-scripts
+Pin: version 3.6.4+dfsg-2.pgdg12+1
+Pin-Priority: 1001
+
+Package: *
+Pin: release o=apt-archive.postgresql.org
+Pin-Priority: -1
